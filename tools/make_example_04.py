@@ -35,16 +35,14 @@ import pya
 box = pya.DBox(%r, %r, %r, %r)
 view = pya.LayoutView()
 view.load_layout(%r, False)
-view.clear_layers()
+view.load_layer_props(%r)
 view.set_config("background-color", "#ffffff")
 view.set_config("grid-visible", "false")
 view.set_config("text-visible", "false")
-layers = [(134, 0xf0a030, 0xf0a030), (2134, 0x7fb0e0, 0x2060b0), (500, 0xc8622d, 0x804020), (201, 0xd00000, 0xd00000),
-          (202, 0xd00000, 0xd00000)]
-for layer, fill, frame in layers:
+for layer in (201, 202):
     p = pya.LayerPropertiesNode()
     p.source = "%%d/0" %% layer
-    p.fill_color, p.frame_color, p.dither_pattern, p.width = fill, frame, 5 if layer in (134, 2134) else 0, 2
+    p.fill_color, p.frame_color, p.dither_pattern = 0xd00000, 0xd00000, 0
     view.insert_layer(view.end_layers(), p)
 view.max_hier()
 view.zoom_box(box)
@@ -93,7 +91,7 @@ def window_pictures ():
   return window.assembly, window.result
 
 
-def klayout_picture (gds, out, width=1100, height=520):
+def klayout_picture (gds, layers, out, width=1100, height=520):
   import em_cli
   x, y = (AREA[0] + AREA[2]) / 2, (AREA[1] + AREA[3]) / 2
   w = AREA[2] - AREA[0] + 12
@@ -101,7 +99,7 @@ def klayout_picture (gds, out, width=1100, height=520):
   with tempfile.TemporaryDirectory() as folder:
     script = os.path.join(folder, "picture.py")
     with open(script, "w") as f:
-      f.write(PICTURE % (*box, gds, out, width, height))
+      f.write(PICTURE % (*box, gds, layers, out, width, height))
     subprocess.run([em_cli.find_klayout(), "-z", "-nc", "-rx", "-r", script], check=True, timeout=120)
   image = Image.open(out).convert("RGB")
   draw, font = ImageDraw.Draw(image), ImageFont.truetype("segoeuib.ttf", 26)
@@ -187,7 +185,7 @@ def main ():
       print(em("add_inplane_port", gds=ports if i else gds, x=x, y=y, reach=40, output=ports, overwrite=True))
     out = os.path.join(DONE, "assembly_em.gds")
     em("export", gds=ports, out=out)
-    klayout_picture(ports, os.path.join(IMAGES, "6_ports.png"))
+    klayout_picture(ports, layout.layers_path(gds), os.path.join(IMAGES, "6_ports.png"))
   # the settings for setupEM: files from the same folder, and the dies in their real size
   path = os.path.join(DONE, "assembly_em.simcfg")
   with open(path) as f:

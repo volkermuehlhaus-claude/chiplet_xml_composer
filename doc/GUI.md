@@ -84,10 +84,11 @@ the simulation. [Example 04](../examples/04_from_kicad/) shows it step by step, 
 
    Bumps that miss their pad are red. Below the picture, you read what is wrong.
 2. **Drag a rectangle** around the part you want to simulate. Without one, the complete chips are saved.
-3. **Choose File > Save layout.** This saves two files that belong together: the layout (`.gds`) and its stackup
-   (`.xml`). The stackup has only the dies that are in the layout.
+3. **Choose File > Save layout.** This saves three files that belong together: the layout (`.gds`), its stackup (`.xml`), and
+   the names and colors of its layers for KLayout (`.lyp`). The stackup has only the dies that are in the layout.
 4. **Add the ports.** Use [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) in KLayout: your
-   rectangle is already its export region. Or draw them yourself and use setupEM.
+   rectangle is already its export region. KLayout shows the layers with their names, and only the metals where
+   ports belong. If it does not, choose **File > Load Layer Properties** and open the `.lyp` file. Or draw them yourself and use setupEM.
 5. **In setupEM, set "Dielectric stackup: oversize by" to 0.** Otherwise every die becomes larger than it is, see
    [Simulate](USAGE.md#5-simulate).
 

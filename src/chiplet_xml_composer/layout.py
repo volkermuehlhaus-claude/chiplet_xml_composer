@@ -25,6 +25,7 @@
 import contextlib
 import copy
 import io
+import itertools
 import math
 import os
 import re
@@ -44,6 +45,9 @@ REGION = (800, 0)             # klayout_em_export: a box on this layer is the ar
 MARGIN = 20                   # saved around the marked area: metal must cross its edge to be found there
 VIA_MERGE = 2                 # µm, the default of gds_prepare_for_EM
 TOP_CELL = "ASSEMBLY"
+# in KLayout, on a black or a white background
+INTERPOSER_COLOR, BUMP_COLOR = "#f0962a", "#c8622f"
+DIE_COLORS = ("#4d9bf0", "#4cc26a", "#b57be0", "#d8b820")
 
 
 @dataclass
@@ -497,13 +501,84 @@ def stackup_for (result, parts):
   return tree
 
 
+def layers_path (path):
+  """The file with the names and colors of the layers of a layout file, for KLayout"""
+  return os.path.splitext(path)[0] + ".lyp"
+
+
+def _save_layer_names (assembly, result, chips, used, path):
+  """Write a layer properties file for KLayout: a group for each part, with the names of the combined stackup.
+  Only the metals that are connected, the bumps, and the marked area are visible: there, ports are placed. The
+  port tool of klayout_em_export takes only the visible layers.
+  Args:
+      chips (dict): part id -> _Chip, the parts in the layout
+      used (set): (layer, datatype) that are in the layout
+  """
+  materials = {m.name: m.color for m in result.materials.materials}
+  material_of = {m.name: m.material for m in result.metals.metals}
+  groups = [("marked area", [(REGION, "marked area (EM region)", "#ff4040", "I1", True)])]
+  bumps, die_colors = {}, itertools.cycle(DIE_COLORS)
+  for part_id, chip in chips.items():
+    info, kind = result.info[part_id], chip.part.kind
+    metal_color = INTERPOSER_COLOR if kind == "interposer" else next(die_colors)
+    layers, _ = _layer_map(part_id, result)
+    top_metal = chip.top_metal()
+    connected = layers.get(top_metal[1]) if top_metal else None
+    names = {(entry["gds"], entry["datatype"] or 0): entry["name"] for entry in info["layers"]}
+    derived = {entry["gds"] for entry in info["derived"]} | {b["model_gds"] for b in info["bumps"]}
+    entries = []
+    for key, name in names.items():
+      if key[0] not in derived:
+        shown = key == connected
+        color = metal_color if shown else "#" + (materials.get(material_of.get(name)) or "909090").lstrip("#")
+        entries.append((key, f"{name}  ({part_id})", color,
+                        ("I9" if kind == "interposer" else "I5") if shown else "I3", shown))
+    for source, key in layers.items():           # drawn layers that others are made from, like those of the resistors
+      if key not in names:
+        entries.append((key, f"layer {source[0]}  ({part_id})", "#909090", "I3", False))
+    for number, datatype in _layer_map(part_id, result)[1].items():
+      entries.append(((number, datatype), f"outline  ({part_id})", "#909090", "I1", False))
+    if info["underfill_layer"] is not None:
+      entries.append(((info["underfill_layer"], 0), f"outline of the underfill  ({part_id})", "#b09020", "I1", False))
+    entries.sort(key=lambda entry: not entry[4])
+    groups.append((part_id, entries))
+    for i, bump in enumerate(info["bumps"]):
+      name = bump["name"][len(part_id) + 1:] if bump["name"].startswith(part_id + "_") else bump["name"]
+      bumps.setdefault((bump["gds"], 0), (f"{name}  (bumps)", i == 0))
+  groups.append(("bumps", [(key, name, BUMP_COLOR, "I1", shown) for key, (name, shown) in bumps.items()]))
+
+  root = ET.Element("layer-properties")
+  # klayout_em_export loads a layer file with this mark when the layout is opened
+  root.append(ET.Comment(" made by chiplet_xml_composer "))
+
+  def properties (parent, tag, name, source, color="", pattern="", visible=True):
+    element = ET.SubElement(parent, tag)
+    for key, value in (("frame-color", color), ("fill-color", color), ("frame-brightness", "0"),
+                       ("fill-brightness", "0"), ("dither-pattern", pattern), ("valid", "true"),
+                       ("visible", str(visible).lower()), ("transparent", "false"), ("width", "2" if visible else "1"),
+                       ("marked", "false"), ("animation", "0"), ("name", name), ("source", source)):
+      ET.SubElement(element, key).text = value
+    return element
+
+  for name, entries in groups:
+    entries = [entry for entry in entries if entry[0] in used]
+    if entries:
+      group = properties(root, "properties", name, "*/*@*")
+      ET.SubElement(group, "expanded").text = "true"
+      for (layer, datatype), text, color, pattern, visible in entries:
+        properties(group, "group-members", text, f"{layer}/{datatype}@1", color, pattern, visible)
+  ET.indent(root, space="  ")
+  ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
+
+
 def stackup_path (path):
   """The file of the stackup that belongs to a layout file"""
   return os.path.splitext(path)[0] + ".xml"
 
 
 def save_layout (assembly, result, path, area=None, simplify=True):
-  """Write the layout of the assembly, and next to it the stackup that belongs to it, see stackup_path().
+  """Write the layout of the assembly, and next to it the stackup that belongs to it, see stackup_path(), and
+  the names of its layers for KLayout, see layers_path().
   Args:
       assembly (Assembly)
       result (Result): of assembly.build(), without errors
@@ -535,3 +610,4 @@ def save_layout (assembly, result, path, area=None, simplify=True):
   except (OSError, RuntimeError) as e:
     raise AssemblyError(f"{path} cannot be written: {e}")
   save_stackup(replace(result, tree=stackup_for(result, chips)), stackup_path(path))
+  _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path))

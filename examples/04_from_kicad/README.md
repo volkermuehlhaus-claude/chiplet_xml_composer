@@ -78,14 +78,15 @@ Choose **File > Save layout**, and leave **Simplify the shapes** on.
 
 <img src="images/5_save.png" alt="The dialog for saving the layout" width="400">
 
-After a few seconds, you have two files that belong together:
+After a few seconds, you have three files that belong together:
 
 | File | What is in it |
 |---|---|
 | `two_die_interposer_layout.gds` | interposer and U1 inside your rectangle, ready for the simulation |
 | `two_die_interposer_layout.xml` | the stackup for it: interposer, bumps and U1 |
+| `two_die_interposer_layout.lyp` | names and colors of the layers, for KLayout |
 
-U2 is in neither of them: your rectangle does not reach it.
+U2 is in none of them: your rectangle does not reach it.
 
 ## Step 6: Add the ports
 
@@ -93,14 +94,17 @@ We want to know what happens between the interposer and the chip. So we need a p
 on the interposer, one on the chip.
 
 1. Open the layout in KLayout. Press **F2** to see all of it.
-2. In the EM panel, choose the stackup: the `.xml` file from step 5.
-3. Press **EM Port**. Hold **Shift** and click into the gap where the picture shows **port 1**. The
+2. Look at the list of layers: they have names, and you see only what you need: the top metals, the bumps, and your
+   rectangle. If you see a long list of SG13G2 layers instead, choose **File > Load Layer Properties** and open the
+   `.lyp` file from step 5.
+3. In the EM panel, choose the stackup: the `.xml` file from step 5.
+4. Press **EM Port**. Hold **Shift** and click into the gap where the picture shows **port 1**. The
    dialog shows **Target layer** `TopMetal2`, the metal of the interposer. Press OK.
-4. Do the same for **port 2**. Its target layer is `TopMetal2_3`, the metal of U1.
+5. Do the same for **port 2**. Its target layer is `TopMetal2_3`, the metal of U1.
 
 <img src="images/6_ports.png" alt="Where the two ports are" width="700">
 
-*Orange: the interposer. Blue: the chip. Brown: the bumps. The colors in your KLayout are different.*
+*Orange: the interposer. Blue: the chip. Brown: the bumps. Red: the ports.*
 
 The panel may say that it found no ground. That is all right: these two ports have their ground next to
 them, at the other side of the gap.
@@ -126,7 +130,7 @@ You want to skip some steps? The folder [`finished`](finished/) has what you get
 
 | Start at | With |
 |---|---|
-| Step 6, in KLayout | [`assembly.gds`](finished/assembly.gds) and [`assembly.xml`](finished/assembly.xml) |
+| Step 6, in KLayout | [`assembly.gds`](finished/assembly.gds), [`assembly.xml`](finished/assembly.xml) and [`assembly.lyp`](finished/assembly.lyp) |
 | Step 7, in setupEM | [`assembly_em.simcfg`](finished/assembly_em.simcfg), with the ports, and with the oversize set to 0 |
 
 ## Data source

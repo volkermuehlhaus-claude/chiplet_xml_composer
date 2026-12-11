@@ -254,6 +254,24 @@ def test_simplify(tmp_path):
     assert (900, 0) in found and (39, 0) in found
 
 
+def test_layer_names_for_klayout(tmp_path):
+    a = opened(tmp_path)
+    out = os.path.join(str(tmp_path), "out.gds")
+    layout.save_layout(a, a.build(), out, (1000, -2000, 2000, -1400), simplify=False)
+    _, found = shapes(out)
+    entries = {tuple(int(n) for n in e.findtext("source").split("@")[0].split("/")): e
+               for e in ElementTree.parse(layout.layers_path(out)).iter("group-members")}
+    assert set(entries) == set(found)                        # every layer has a name
+    with open(layout.layers_path(out), "rb") as f:           # klayout_em_export looks for this, and loads the file
+        assert b"made by chiplet_xml_composer" in f.read(1000)
+    names = {key: e.findtext("name") for key, e in entries.items()}
+    shown = {names[key] for key, e in entries.items() if e.findtext("visible") == "true"}
+    metals = stackup_reader.read_substrate(layout.stackup_path(out))[2].metals
+    tops = {int(m.layernum): m.name for m in metals}
+    assert names[134, 0] == "TopMetal2  (ip)" and names[1134, 0] == tops[1134] + "  (U2)"
+    assert shown == {names[key, 0] for key in (134, 1134, 2134, 500, 800)}
+
+
 def test_example_from_kicad():
     """examples/04_from_kicad: IHP's files, and what we made from them"""
     folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(INTERPOSER))), "examples", "04_from_kicad")

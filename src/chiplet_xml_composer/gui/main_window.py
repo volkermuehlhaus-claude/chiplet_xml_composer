@@ -613,7 +613,7 @@ class MainWindow (QMainWindow):
       self.show_error(str(e))
       return ""
     self.saved_layout, self.layout_state = path, assembly.__dict__
-    self.statusBar().showMessage(f"Saved {path} and {os.path.basename(stackup)}", 8000)
+    self.statusBar().showMessage(f"Saved {path}, {os.path.basename(stackup)} and {os.path.basename(layout.layers_path(path))}", 8000)
     return path
 
   def run_long (self, text, work):
