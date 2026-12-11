@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 530" width="900" height="530">
+<rect x="0" y="0" width="900" height="530" fill="#ffffff"/>
+<rect x="190" y="30" width="420" height="60" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="90" width="420" height="104" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="194" width="420" height="12" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="206" width="420" height="140" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="346" width="420" height="12" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="358" width="420" height="72" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="190" y="430" width="420" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="315" y="150" width="170" height="18" fill="#f0a132"/>
+<rect x="315" y="384" width="170" height="20" fill="#f0a132"/>
+<rect x="352" y="168" width="96" height="103" fill="#c9ced6"/>
+<rect x="352" y="271" width="96" height="113" fill="#c8622f"/>
+<text x="400" y="65" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon of the die</text>
+<text x="400" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">oxide and metals of the die</text>
+<text x="400" y="164" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="middle">TopMetal2 of the die</text>
+<text x="400" y="399" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="middle">TopMetal2 of the interposer</text>
+<text x="400" y="250" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="middle">SnAg cap</text>
+<text x="400" y="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle">Cu pillar</text>
+<text x="202" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start">underfill</text>
+<text x="400" y="472" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon of the interposer</text>
+<line x1="610" y1="206" x2="860" y2="206" stroke="#6b7785" stroke-width="1" stroke-dasharray="5 4"/>
+<line x1="485" y1="384" x2="860" y2="384" stroke="#6b7785" stroke-width="1" stroke-dasharray="5 4"/>
+<line x1="650" y1="206" x2="650" y2="384" stroke="#1f2933" stroke-width="1.3"/>
+<polygon points="650.0,384.0 646.5,377.0 653.5,377.0" fill="#1f2933"/>
+<polygon points="650.0,206.0 646.5,213.0 653.5,213.0" fill="#1f2933"/>
+<line x1="643" y1="206" x2="657" y2="206" stroke="#1f2933" stroke-width="1.3"/>
+<line x1="643" y1="384" x2="657" y2="384" stroke="#1f2933" stroke-width="1.3"/>
+<text x="661" y="299.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start"></text>
+<text x="665" y="287" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2933" text-anchor="start" font-weight="bold">bump height</text>
+<text x="665" y="307.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2933" text-anchor="start" font-weight="bold">28 + 16 = 44 µm</text>
+<text x="624" y="196" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">bottom of the die</text>
+<text x="624" y="404" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">top metal of the interposer</text>
+<line x1="160" y1="206" x2="160" y2="346" stroke="#1f2933" stroke-width="1.3"/>
+<polygon points="160.0,346.0 156.5,339.0 163.5,339.0" fill="#1f2933"/>
+<polygon points="160.0,206.0 156.5,213.0 163.5,213.0" fill="#1f2933"/>
+<line x1="153" y1="206" x2="167" y2="206" stroke="#1f2933" stroke-width="1.3"/>
+<line x1="153" y1="346" x2="167" y2="346" stroke="#1f2933" stroke-width="1.3"/>
+<text x="149" y="280.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="end">underfill</text>
+<text x="149" y="299.1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="end"></text>
+<text x="149" y="298" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="end">42.1 µm</text>
+<line x1="160" y1="346" x2="160" y2="384" stroke="#1f2933" stroke-width="1.3"/>
+<polygon points="160.0,384.0 156.5,377.0 163.5,377.0" fill="#1f2933"/>
+<polygon points="160.0,346.0 156.5,353.0 163.5,353.0" fill="#1f2933"/>
+<line x1="153" y1="346" x2="167" y2="346" stroke="#1f2933" stroke-width="1.3"/>
+<line x1="153" y1="384" x2="167" y2="384" stroke="#1f2933" stroke-width="1.3"/>
+<text x="149" y="369.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="end">1.9 µm</text>
+</svg>

@@ -12,15 +12,10 @@ must use command-line flags instead.
 See [`USAGE.md`](USAGE.md) for how to supply that missing information. See
 [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md) for what the tool does with what it reads.
 
-This document has two parts. The first is for human readers. It explains why each field is or
-isn't read. The second is for AI agents. It is a flat, field-by-field table. Check a `.chiplet`
-file against it before constructing an invocation.
+Only want to use the tool? The [user guide](USAGE.md) is enough. The same fields as flat tables:
+[notes for AI agents](FOR_AI_AGENTS.md#which-input-fields-are-read).
 
----
-
-## For human readers
-
-### What `.chiplet` actually is
+## What `.chiplet` actually is
 
 The `.chiplet` format is a 3D assembly placement format. It describes where each die, interposer,
 and substrate sits in a shared x/y/z frame. It describes how each die is mounted: its orientation
@@ -43,7 +38,7 @@ ignores:
 
 Your `.chiplet` file can still include these fields. The tool just ignores them.
 
-### What `connection_materials.json` actually is
+## What `connection_materials.json` actually is
 
 `interconnect_methods.json` is a real concept from the `.chiplet` ecosystem: IHP publishes an
 [example](https://github.com/IHP-GmbH/chiplet-system-spec/blob/main/examples/interconnect_methods.json)
@@ -69,7 +64,7 @@ heat differently along the chip and through it, e.g. a bump layer filled with un
 give `"thermal_conductivity_xy"` (lateral) and `"thermal_conductivity_z"` (vertical) instead of,
 or in addition to, the one value.
 
-### Read
+## Read
 
 | `.chiplet` field | Used for |
 |---|---|
@@ -98,7 +93,7 @@ or in addition to, the one value.
 | `materials.<name>.color` | Optional. Becomes `<Material Color="...">` when present. |
 | `materials.<name>.source` | Not read by the tool. It exists so a human can see where the value came from. Always fill it in anyway. |
 
-### Not read (out of scope for v1)
+## Not read (out of scope for v1)
 
 - `position`, `rotation`, `anchor`, `dimensions.width`/`height`. No XY placement or GDS assembly
   happens here. (`dimensions.thickness` is read for a check only, see above.)
@@ -119,7 +114,7 @@ or in addition to, the one value.
   stackup is merged once. v1 has no XY placement to multiply an array across. Array `count` and
   `pitch` are not read.
 
-### Not read: missing information
+## Not read: missing information
 
 Three pieces of information are missing from all three files entirely. That is why `--attach`,
 `--boundary-layer`, and `--connection-materials` exist as command-line flags. Nothing derives
@@ -145,101 +140,3 @@ them automatically.
   Permittivity. Neither does the `.chiplet` file. Neither does the bondline material named by
   `--bondline-material`. You must supply these via `--connection-materials`, a sidecar JSON file
   that is this tool's own invention - see [above](#what-connection_materialsjson-actually-is).
-
----
-
-## For AI agents
-
-Flat reference: for every field below, "yes" means `chiplet_xml_composer` reads it, "no" means
-it's parsed by `chiplet_format_io`/`json.load` but never used, and "n/a" means it's structurally
-irrelevant here (e.g. a field of a block type that's skipped entirely).
-
-### `.chiplet` fields
-
-| Field | Read? | Notes |
-|---|---|---|
-| `format_version` | indirectly | Validated by `chiplet_format_io.load()` before this tool sees the document; not inspected again here. |
-| `assembly.*` | no | Purely descriptive; never consulted. |
-| `technologies.<id>.description` | no | |
-| `technologies.<id>.layer_properties` | no | |
-| `technologies.<id>.stackup` | **no - common mistake** | This is a YAML path in a different schema. Do not pass it as `--stackup`; find or ask for an XML stackup file instead. |
-| `technologies.<id>.dbu` | no | |
-| `components[].id` | yes | Required; used as the key for `--attach`/`--boundary-layer` and for generated element names. |
-| `components[].type` | yes | Only `"interposer"` (exactly one required) and `"die"`/`"die_array"` are acted on. `"substrate"` and anything else is silently skipped. |
-| `components[].technology` | yes | Key into `--stackup`. If absent or not in the `--stackup` map, `compose()` raises `ComposeError` naming it. |
-| `components[].anchor` | no | |
-| `components[].layout`, `top_cell`, `cells` | no | GDS references; irrelevant to a Z-stack-only merge. |
-| `components[].position` | no | |
-| `components[].rotation` | no | |
-| `components[].orientation` | yes | `"flip_chip"` triggers z-reversal; `"face_up"`, absent or null means no reversal. Any other value, `"face_down"` included, raises `ComposeError`: the canonical values are only `face_up` and `flip_chip` (`coord_frame_contract.md` section 2.4), and a face-down die is written `flip_chip`. |
-| `components[].connection` | yes | Falsy (absent, `None`, `""`) means "no bridging layer, direct bond." A non-empty value must resolve in `interconnect_methods.json`. |
-| `components[].dimensions.width` / `.height` | no | |
-| `components[].dimensions.thickness` | check only | Non-zero: compared with the stackup's thickness without AIR, after any `--variable` override; more than 1 nm apart gives a `WARNING:` line (CLI) or a warning in `compose(warnings=...)`. Never used as a value. |
-| `components[].attachment_surface_z` | no | |
-| `components[].io_pads` | no | |
-| `components[].metadata` | no | |
-| `components[].array` | no | Even for `type: die_array`; the array is not expanded. |
-| `connection_stacks` (top-level) | no | Never read, inlined or not - see the human section above for why. |
-| `interposer`, `interconnect` (top-level adapter blocks) | no | |
-| `interfaces[]` | no | |
-| `netlist` | no | |
-| `flow` | no | |
-| `_metadata` | indirectly | An intermediate file (`finalize_required: true`) is refused by `chiplet_format_io.load()` itself, before this tool runs. |
-
-### `interconnect_methods.json` fields
-
-This file's own top-level schema (`schema_version`, `pdk`, `description`, `default_method`,
-`default_connection_library`, `fab_anchors`) is not defined by `.chiplet` itself - it's a
-separate registry this tool expects to find `methods` and `layer_registry` maps in, in the exact
-shape shown in [`USAGE.md`](USAGE.md#2-flip-chip-die-with-a-cu-pillar-connection-stack).
-
-| Field | Read? | Notes |
-|---|---|---|
-| `methods.<id>.connection_stack.layers[].name` | yes | Looked up in `layer_registry`; `ComposeError` if missing there. |
-| `methods.<id>.connection_stack.layers[].material` | yes | A name only. Must resolve in `--connection-materials`, or `ComposeError`. Must **not** also exist as a `<Material>` in any `--stackup` input - that's a collision, `ComposeError`, not a fallback source. |
-| `methods.<id>.connection_stack.layers[].height` | yes | Each via layer's own z-extent, stacked from the interposer's top metal; the sum places the die's body (`coord_frame_contract.md` 3.1), and the bondline `Thickness=` is that sum minus the interposer's dielectric above its top metal. |
-| `methods.<id>.connection_stack.layers[].diameter` | no | Read into the internal per-layer dict but not used - v1 draws a full-width via Layer with a `Boundary=`-restricted footprint, not a real per-bump-diameter shape. |
-| `layer_registry.<name>.gds_layer` | yes | Becomes the via Layer's `Layer=`. |
-| `layer_registry.<name>.gds_datatype` | no | Read into the internal dict but never written anywhere - the gds2palace stackup XML `<Layer>` element has no datatype field at all. |
-| `layer_registry.<name>.material`, `.purpose` | no | The *method's* own `layers[].material` is used instead, not the registry entry's. |
-| Anything else (`fab_anchors`, `default_method`, `pitch_rules`, `fab_params`, `adapter`, ...) | no | |
-
-### `connection_materials.json` fields
-
-This file is not part of the `.chiplet` ecosystem at all - see
-[above](#what-connection_materialsjson-actually-is). Required only when at least one component
-declares a non-empty `connection`.
-
-| Field | Read? | Notes |
-|---|---|---|
-| `materials.<name>.type` | yes | `"Conductor"` or `"Dielectric"`. Anything else, or absent, is `ComposeError`. |
-| `materials.<name>.conductivity` | yes, if `type == "Conductor"` | `ComposeError` if `type` is `"Conductor"` and this is absent. |
-| `materials.<name>.permittivity` | yes, if `type == "Dielectric"` | `ComposeError` if `type` is `"Dielectric"` and this is absent. |
-| `materials.<name>.dielectric_loss_tangent` | yes, if present | Optional even for a Dielectric. |
-| `materials.<name>.thermal_conductivity` | yes, if present | Optional, W/mK, any `type`. Written as `ThermalConductivity=`. Without it, an EM model works and a thermal model of the output does not. |
-| `materials.<name>.thermal_conductivity_xy`, `thermal_conductivity_z` | yes, if present | Optional, W/mK, any `type`. Written as `ThermalConductivity.xy=` and `ThermalConductivity.z=`; the output then has `schemaVersion="3.2"`. |
-| `materials.<name>.color` | yes, if present | Optional. |
-| `materials.<name>.source` | no | Documentation only; not read by `compose()`. Fill it in anyway. |
-| `description` (top-level) | no | Documentation only. |
-
-### Checklist before invoking, for an agent parsing a `.chiplet` file cold
-
-1. `len([c for c in components if c["type"] == "interposer"]) == 1` - else this file can't be
-   composed with v1 at all.
-2. For each `technology` value seen across all components: do you have an XML stackup file for
-   it? (Never `technologies.<id>.stackup` - see above.)
-3. For each `die`/`die_array` component: do you have an attachment Dielectric name for it? (Not
-   in the file - external knowledge or a question back to the requester.)
-4. For each `die`/`die_array` component with a non-empty `connection`: do you have
-   `interconnect_methods.json`, does its `methods` map contain that id, and does every one of
-   that method's `connection_stack.layers[].name` appear in `layer_registry` with a `gds_layer`?
-   This much is needed unconditionally - even a `connection:` that turns out to resolve to zero
-   total height needs `interconnect_methods.json` to determine that.
-5. Sum that method's resolved `connection_stack.layers[].height`. If, and only if, that total is
-   nonzero: do you have a `--boundary-layer` value for that component (never in either file -
-   external knowledge or a question back to the requester), and for each connection_stack
-   layer's `material` plus `--bondline-material` (default `"Underfill"`), do you have a
-   `--connection-materials` file that defines that name under `materials`? (A same-named
-   `<Material>` already present in a `--stackup` XML does **not** satisfy this - that's a
-   collision, `ComposeError`.) A zero-height `connection:` needs neither `--boundary-layer` nor
-   `--connection-materials` - no bondline is ever created for it.

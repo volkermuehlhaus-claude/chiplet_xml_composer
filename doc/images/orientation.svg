@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 408" width="900" height="408">
+<rect x="0" y="0" width="900" height="408" fill="#ffffff"/>
+<text x="225" y="32" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#1f2933" text-anchor="middle" font-weight="bold">Face up</text>
+<text x="225" y="56" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="middle">orientation: face_up</text>
+<rect x="30" y="270" width="390" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="30" y="279" width="390" height="36" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="30" y="315" width="390" height="60" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="70" y="283" width="60" height="8" fill="#f0a132"/>
+<rect x="320" y="283" width="60" height="8" fill="#f0a132"/>
+<text x="225" y="350" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">interposer</text>
+<rect x="110" y="145" width="230" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="110" y="154" width="230" height="46" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="110" y="200" width="230" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="151.4" y="191" width="50.6" height="4" fill="#f0a132"/>
+<rect x="225" y="191" width="69" height="4" fill="#f0a132"/>
+<rect x="179" y="177" width="80.5" height="5" fill="#f0a132"/>
+<rect x="137.6" y="158" width="32.2" height="8" fill="#f0a132"/>
+<rect x="208.9" y="158" width="32.2" height="8" fill="#f0a132"/>
+<rect x="280.2" y="158" width="32.2" height="8" fill="#f0a132"/>
+<text x="225" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon</text>
+<text x="225" y="393" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">The die&#x27;s silicon sits on the interposer.</text>
+<text x="675" y="32" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" fill="#1f2933" text-anchor="middle" font-weight="bold">Flip chip</text>
+<text x="675" y="56" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="middle">orientation: flip_chip</text>
+<rect x="560" y="210" width="230" height="60" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="480" y="270" width="390" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="480" y="279" width="390" height="36" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="480" y="315" width="390" height="60" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="587.6" y="283" width="32.2" height="8" fill="#f0a132"/>
+<rect x="658.9" y="283" width="32.2" height="8" fill="#f0a132"/>
+<rect x="730.2" y="283" width="32.2" height="8" fill="#f0a132"/>
+<text x="675" y="350" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">interposer</text>
+<rect x="560" y="201" width="230" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="560" y="155" width="230" height="46" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="560" y="85" width="230" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="601.4" y="160" width="50.6" height="4" fill="#f0a132"/>
+<rect x="675" y="160" width="69" height="4" fill="#f0a132"/>
+<rect x="629" y="173" width="80.5" height="5" fill="#f0a132"/>
+<rect x="587.6" y="189" width="32.2" height="8" fill="#f0a132"/>
+<rect x="658.9" y="189" width="32.2" height="8" fill="#f0a132"/>
+<rect x="730.2" y="189" width="32.2" height="8" fill="#f0a132"/>
+<text x="675" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon</text>
+<rect x="592.2" y="197" width="23" height="34.4" fill="#c9ced6"/>
+<rect x="592.2" y="231.4" width="23" height="51.6" fill="#c8622f"/>
+<rect x="663.5" y="197" width="23" height="34.4" fill="#c9ced6"/>
+<rect x="663.5" y="231.4" width="23" height="51.6" fill="#c8622f"/>
+<rect x="734.8" y="197" width="23" height="34.4" fill="#c9ced6"/>
+<rect x="734.8" y="231.4" width="23" height="51.6" fill="#c8622f"/>
+<text x="675" y="393" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">The die&#x27;s metals face the interposer.</text>
+</svg>

@@ -1,31 +1,34 @@
-# How the merge works
+# How it works inside
 
-This document explains what `compose()` actually does. It takes a `.chiplet` file plus a set of
-per-chiplet stackup XML files. It produces one combined stackup XML.
+For developers: how the stackups are merged. Only want to use the tool? The
+[user guide](USAGE.md) is enough. The same as compact pseudo code: [notes for AI
+agents](FOR_AI_AGENTS.md#the-algorithm).
 
-This document covers the internal algorithm. See [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md) for
-the inputs and outputs. See [`USAGE.md`](USAGE.md) for how to invoke the tool.
-
-This document has two parts. The first is for human readers. It explains the physical reasoning
-behind each step. The second is for AI agents. It gives the same steps as a terse, ordered
-algorithm. Use it when debugging an unexpected output or extending the tool.
-
----
-
-## For human readers
-
-### Pipeline, one die at a time
+## Pipeline, one die at a time
 
 `compose()` parses the interposer's stackup XML once. It then processes each die component in
 turn. For each die, it appends new `<Dielectric>`, `<Layer>`, and `<Material>` elements directly
 into the interposer's own tree.
 
-Before the first die, the interposer's own outer `AIR` Dielectric is removed, by the same rule as
-a die's in step 2 below. A standalone interposer stackup has air above its passivation, on the
-very Dielectric the dies attach to. Kept, it would sit beside every die as a second branch on
-that Dielectric, be detected as a chiplet of its own, and overlap the dies. The air around the
-combined model comes from gds2palace's `air_around` setting instead. An `AIR` Dielectric that
-another element references is kept.
+Before the first die, the interposer's own `AIR` Dielectric at the top is removed. A standalone
+interposer stackup has air above its passivation, on the very Dielectric the dies attach to.
+Kept, it would sit beside every die as a second branch on that Dielectric, be detected as a
+chiplet of its own, and overlap the dies. The air around the combined model comes from
+gds2palace's `air_around` setting instead. An `AIR` Dielectric that another element references
+is kept. So is air below the interposer: it is out of the dies' way, and without it the
+dielectrics above would move down, but layers with absolute heights would not.
+
+**A legacy interposer stackup** (`schemaVersion="2.0"`) has absolute layer heights and a
+`<Substrate Offset>` that is added to all of them. The dies' layers use `Reference`, and
+gds2palace does not accept an offset in the same file. So the offset is added to the heights of
+the interposer's layers and the `<Substrate>` element is removed: every layer stays where it was.
+If the offset or a height is an expression, the sum is written as an expression, so variables
+keep working. A legacy die needs nothing: a die's heights are always resolved first. A stackup
+that uses both an offset and `Reference` layers is not valid and is rejected by gds2palace.
+
+After the last die, the combined stackup is read back once, and the heights of all interposer
+dielectrics and layers are compared with the interposer's own file. A difference is an error:
+the composer moves dies, never the interposer.
 
 Here is what happens for each die:
 
@@ -143,7 +146,7 @@ The CLI's `main()` then writes the tree to disk. It re-parses the written file. 
 summary, from `find_z_overlaps()`, `find_missing_chiplet_boundary_warnings()`, and
 `chiplet_groups`. These are the same checks already shipped in gds2palace's Stackup Editor.
 
-### Flip-chip z-reversal
+## Flip-chip z-reversal
 
 This is the mirroring formula. It applies to every Dielectric and every Layer, in the die's own
 lists, after AIR-stripping.
@@ -166,7 +169,7 @@ Dielectric lands with its `zmin` exactly at the pivot. In the `SG13G2_die.xml` f
 Dielectric is `Passive`. It is then ready to Reference-chain directly onto the bondline, with
 zero extra offset arithmetic.
 
-### Connection-stack z-mounting
+## Connection-stack z-mounting
 
 The `.chiplet` coordinate-frame contract fixes where a die on a connection stack sits
 (`coord_frame_contract.md`, section 3.1):
@@ -218,7 +221,7 @@ anchors to that same, original parse, never to a metal an earlier die in a multi
 (like this repo's example 3) already added - two dies attached to the same interposer Dielectric
 both anchor to the same real interposer pad, independent of `.chiplet` component order.
 
-### Name/GDS-layer collision avoidance
+## Name/GDS-layer collision avoidance
 
 A `_NameRenamer` instance tracks three separate name namespaces: Material, Dielectric, and
 Layer. The same name can legitimately exist in two different namespaces without colliding. The
@@ -240,7 +243,7 @@ For each die, in order:
   first free variant: `name`, then `name_2`, then `name_3`, and so on. The `_` keeps the counter
   apart from the name: `Metal4_2`, not `Metal42`, which would read like a layer of its own.
 
-### Connection-material sourcing and deduplication
+## Connection-material sourcing and deduplication
 
 A connection method's materials, and the bondline material, are resolved once per whole
 `compose()` run, not once per die. `compose()` keeps a single set of "already synthesized"
@@ -266,7 +269,7 @@ from whichever die happened to define a same-named `<Material>` first, depending
 component order. That's exactly the kind of hidden, order-dependent data source this design
 exists to rule out - see [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md#what-connection_materialsjson-actually-is).
 
-### Variables and thermal tables
+## Variables and thermal tables
 
 **The dies' variables are resolved, not copied.** A die's dielectrics and layers are written
 from resolved numbers (step 5), in a new Reference chain. A die variable copied along would not
@@ -318,7 +321,7 @@ into the combined file's `<Tables>`:
 
 The interposer's own tables stay as they are.
 
-### Stackup format 3.2
+## Stackup format 3.2
 
 The attributes of stackup format 3.2 are kept (needs gds2palace 0.13.0 or newer):
 
@@ -332,9 +335,10 @@ The attributes of stackup format 3.2 are kept (needs gds2palace 0.13.0 or newer)
   variables. A die's limits are checked when its variables are resolved, also for `--variable`
   values.
 
-When the combined file uses one of these, it gets `schemaVersion="3.2"`.
+When the combined file uses one of these, it gets `schemaVersion="3.2"`. Otherwise it keeps the
+interposer's version, but at least `"3.0"`, because the dies use `Reference`.
 
-### Why a fresh chain, not a rewritten one
+## Why a fresh chain, not a rewritten one
 
 An earlier, hand-written prototype tried a different approach:
 `gds2palace_ihp_sg13g2/test_data/chiplet/merge_chiplet_stackup.py`. It preserved each
@@ -350,7 +354,7 @@ This holds regardless of how the element was originally positioned. Building a b
 bottom-to-top chain from that resolved data is simpler. It is also strictly more robust. It
 does not depend on the original XML's own Reference graph at all.
 
-### Chiplet detection: branch points, not just attachments
+## Chiplet detection: branch points, not just attachments
 
 `detect_chiplet_groups()`, in `gds2palace.stackup_reader`, defines a "chiplet" in a specific
 way. Any Dielectric that is the Reference target of 2 or more other Dielectrics counts as a
@@ -380,7 +384,7 @@ file Reference-chains onto the Dielectric you pass to `--attach` still becomes a
 Either way, chiplet detection only affects the Stackup Editor's preview and chiplet-switcher UI.
 It never affects meshing or simulation correctness.
 
-### Built-in post-write verification
+## Built-in post-write verification
 
 This verification happens in the CLI's `main()`, not in `compose()` itself. The Python API just
 returns the tree and does nothing else.
@@ -397,7 +401,7 @@ Both checks are already shipped, unmodified, in gds2palace's Stackup Editor. The
 checks a user would see opening the output there. Printing them immediately means a scripted or
 CI use of this tool never needs to open a GUI to know whether the result is clean.
 
-### Known v1 limitations
+## Known v1 limitations
 
 - No GDSII geometry is read, placed, rotated, or mirrored. `position`, `rotation`, and `anchor`
   are ignored entirely. See [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md).
@@ -409,161 +413,3 @@ CI use of this tool never needs to open a GUI to know whether the result is clea
 - A connection-stack via is a single `Boundary=`-restricted Layer per bump/pillar type. It is
   not real per-bump-position geometry. `diameter` and pad pitch/positions are not used. This is
   a uniform approximation, not a literal instance-per-bump layout.
-
----
-
-## For AI agents
-
-Ordered algorithm, one die at a time (matches the narrative above 1:1; use this if you're
-tracing an unexpected output back to a specific step):
-
-```
-parse interposer stackup XML -> base_root
-apply variable_overrides[interposer.id] to base_root's <Variable Value=>   # ComposeError on an
-                                                                         # unknown name
-(base_materials, base_dielectrics, base_metals) = parse_substrate(base_root)
-    # parsed once, before any die is processed - every die's own connection stack anchors to
-    # this same original parse, never to a metal an earlier die in this run already added
-strip_interposer_outer_air(base_root, base_dielectrics)
-    # removes the <Dielectric> elements that are topmost/bottommost, Material AIR, and not the
-    # Reference= of any other element
-check_body_thickness(interposer, base_dielectrics)   # warning only
-clean_interposer_variables(base_root, interposer.id)
-    # used = names in every "=" attribute outside <Variables>, closed over the Variables'
-    # own "=" Values; drop every other Variable (and <Variables> if empty); rename each kept
-    # one to <id>_<name> (first free variant) in its Name= and in every "=" attribute
-renamer = NameRenamer(base_root)   # seeds name sets + used GDS layers from base_root
-added_connection_material_names = {}   # shared across every die in this compose() run
-
-# topmost_metal(metals)/bottommost_metal(metals), called below:
-#   candidates = [m for m in metals.metals if not m.is_sheet]   # Type="sheet" is never a real pad
-#   raise ComposeError if candidates is empty
-#   return max(candidates, key=zmax) / min(candidates, key=zmin)
-
-# ensure_connection_material(name), called below:
-#   if name in added_connection_material_names: return          # already synthesized, reuse it
-#   if name in renamer.material_names: raise ComposeError        # collision with a --stackup Material
-#   entry = connection_materials["materials"].get(name)
-#   if entry is None: raise ComposeError                         # not defined in --connection-materials
-#   build <Material Name=name Type=entry.type ...> from entry, append to base_root's <Materials>
-#   renamer.material_names.add(name); added_connection_material_names.add(name)
-
-for each die component (in .chiplet components[] order):
-    chip_root = parse(stackup_map[die.technology])
-    apply variable_overrides[die.id] to chip_root's <Variable Value=>   # before any resolving
-    (materials, dielectrics, metals) = parse_substrate(chip_root)
-
-    strip_outer_air_dielectrics(dielectrics)
-    check_body_thickness(die, dielectrics)   # warning only
-    # removes dielectrics.dielectrics entries where (is_top or is_bottom) and material == "AIR"
-    # no-op if none qualify - an outer AIR dielectric was never required to exist, only removed
-    # if present, so the flip_chip branch below never checks or depends on this having done
-    # anything
-
-    if die.orientation not in (None, "face_up", "flip_chip"): raise ComposeError
-    if die.orientation == "flip_chip":
-        pivot = max(d.zmax for d in dielectrics.dielectrics)
-        reverse_stackup_z_order(dielectrics, metals, pivot)
-        # new_zmin = 2*pivot - old_zmax ; new_zmax = 2*pivot - old_zmin, for every
-        # dielectric AND every metal; thickness is invariant under this transform
-
-    renamer.start_chiplet(chip_root)                        # computes + reserves gds_offset
-    current_ref, current_edge = attach_map[die.id], "Top"
-
-    if die.connection:
-        stack = resolve_connection_stack(interconnect_methods, die.connection)
-        total_height = sum(layer.height for layer in stack)
-        if total_height > 0:
-            boundary = boundary_layer_map[die.id]            # KeyError -> ComposeError
-            if connection_materials is None:                 # loaded lazily, only here - a
-                                                               # connection_stack resolving to
-                                                               # zero height never reaches this
-                                                               # line and never needs the file
-                if connection_materials_path is None: raise ComposeError
-                connection_materials = load(connection_materials_path)
-            ensure_connection_material(bondline_material)    # see below; ComposeError on collision
-                                                               # or missing --connection-materials entry
-            # z-mounting per coord_frame_contract.md 3.1: stack starts on the interposer's top
-            # metal, die body starts at that metal + total_height - see "Connection-stack
-            # z-mounting" above
-            attach_dielectric = base_dielectrics.get_by_name(current_ref)  # ComposeError if None
-            interposer_top_metal = topmost_metal(base_metals)              # excludes Type="sheet"
-            chip_bottom_metal = bottommost_metal(metals)                   # this die's own, post-flip
-            gap_below_attach = attach_dielectric.zmax - interposer_top_metal.zmax
-            metal_offset_in_die = chip_bottom_metal.zmin - min(dielectrics.dielectrics, key=zmin).zmin
-            if total_height - gap_below_attach <= 0: raise ComposeError     # die inside interposer
-            bondline = new Dielectric(Reference=current_ref, ReferenceEdge="Top",
-                                       Thickness=total_height - gap_below_attach,
-                                       Boundary=boundary, Material=bondline_material)
-
-            offset = -gap_below_attach                       # relative to the bondline's Bottom
-            for i, layer in enumerate(stack):
-                ensure_connection_material(layer.material)   # see below
-                zmin = offset
-                offset += layer.height
-                zmax = offset + (metal_offset_in_die if i == len(stack) - 1 else 0)
-                new Layer(Type="VIA", Material=layer.material, Layer=layer.gds_layer,
-                          Reference=bondline, ReferenceEdge="Bottom", Zmin=zmin, Zmax=zmax)
-            current_ref, current_edge = bondline, "Top"
-
-    chip_variables = resolved <Variables> of chip_root   # never copied to base_root
-    insert <!-- die.id: file resolved with its Variables name=value, ... --> after <Variables>
-    for each <Table> in chip_root's <Tables>:
-        resolve its "=" expressions with chip_variables
-        if base_root has a Table with the same points named Name or Name_<digits>: share it
-        else: append it to base_root's <Tables> (created if missing), renamed on collision
-
-    copy every <Material> from chip_root -> base_root, renaming on collision, its "="
-        expressions resolved with chip_variables, ThermalConductivityTable= set to the table's
-        name in base_root
-
-    for dielectric in sorted(dielectrics.dielectrics, key=zmin):        # bottom-to-top
-        new Dielectric(Reference=current_ref, ReferenceEdge=current_edge,
-                        Thickness=dielectric.thickness,
-                        Boundary=dielectric.gdsboundary + gds_offset if set)
-        current_ref, current_edge = <this new Dielectric's name>, "Top"
-
-    for metal in sorted(metals.metals, key=zmin):                       # bottom-to-top
-        if first metal:
-            owner = dielectric whose [zmin, zmax) contains metal.zmin (fallback: lowest one)
-            Reference=owner, ReferenceEdge="Bottom", base=owner.zmin
-        else:
-            Reference=<previous metal>, ReferenceEdge="Top", base=<previous metal>.zmax
-        new Layer(Type=metal.type, Material=metal.material, Layer=metal.layernum + gds_offset,
-                  Reference=..., ReferenceEdge=..., Zmin=metal.zmin - base, Zmax=metal.zmax - base)
-
-    for each DerivedLayer in chip_root:
-        copy it, "=" expressions resolved with chip_variables, Layer += gds_offset, every Operand/Layer += gds_offset, rename on collision
-
-return base_root (as an ElementTree)
-```
-
-### Failure points, mapped to the step that raises them
-
-| Step | Raises `ComposeError` when |
-|---|---|
-| Technology lookup (any component) | `stackup_map` has no entry for `component.technology` |
-| Attach lookup (each die) | `attach_map` has no entry for `component.id` |
-| `variable_overrides` (before anything else) | a key is not the interposer's or a die's id, a variable name is not in that component's stackup, or a value is not a number |
-| Orientation (each die) | `orientation` is neither `face_up` (or absent) nor `flip_chip` |
-| `connection:` resolution | `die.connection` not in `interconnect_methods["methods"]`, or a `connection_stack` layer name not in `interconnect_methods["layer_registry"]` |
-| Bondline construction | `total_height > 0` and `boundary_layer_map` has no entry for `component.id` |
-| Bondline construction | `total_height` is not more than the interposer's dielectric between its top metal and `--attach`'s top (the die would sit inside the interposer) |
-| Pad-to-pad anchor lookup | `--attach`'s target isn't a real `<Dielectric>` in the interposer's own stackup, or either `topmost_metal()`/`bottommost_metal()` finds zero non-sheet metals in the interposer's or this die's own stackup |
-| Connection-material check (bondline and each via layer) | the named material has no entry in `connection_materials["materials"]`, or it collides with a same-named `<Material>` already present from a `--stackup` input |
-| `--connection-materials` requirement (lazy - first time any component's own `connection_stack` resolves to nonzero height) | `--connection-materials` was not given. **Not** raised just because some component declares `connection:` - a zero-height one never reaches this check. |
-| Component selection (once, before the loop) | `components[]` has zero or 2+ entries with `type == "interposer"` |
-
-Nothing else in the pipeline raises `ComposeError` - nested XML/YAML/JSON structural problems
-surface as whatever exception the underlying parser (`xml.etree.ElementTree`, `chiplet_format_io`,
-`json`) raises for malformed input, except `.chiplet` load failures specifically, which
-`_load_chiplet_file()` catches and re-raises as `ComposeError`.
-
-### Idempotency and side effects
-
-- `compose()` opens and reads every input file exactly once each; it never writes to them.
-- `compose()` never writes to disk - only the caller's own explicit `.write()` (Python API) or
-  the CLI's `main()` produces an output file.
-- Running the same inputs through `compose()` twice produces byte-identical output (no random
-  ordering, no timestamps, no reliance on filesystem iteration order - element order follows
-  `.chiplet`'s own `components[]` order, and within a die, resolved-`zmin` order).

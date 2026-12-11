@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 360" width="980" height="360">
+<rect x="0" y="0" width="980" height="360" fill="#ffffff"/>
+<rect x="220" y="170" width="240" height="40" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="220" y="161" width="240" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="220" y="115" width="240" height="46" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="220" y="45" width="240" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="263.2" y="120" width="52.8" height="4" fill="#f0a132"/>
+<rect x="340" y="120" width="72" height="4" fill="#f0a132"/>
+<rect x="292" y="133" width="84" height="5" fill="#f0a132"/>
+<rect x="248.8" y="149" width="33.6" height="8" fill="#f0a132"/>
+<rect x="323.2" y="149" width="33.6" height="8" fill="#f0a132"/>
+<rect x="397.6" y="149" width="33.6" height="8" fill="#f0a132"/>
+<text x="340" y="85" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon</text>
+<text x="340" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#1f2933" text-anchor="middle" font-weight="bold">die1</text>
+<rect x="540" y="170" width="240" height="40" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="540" y="161" width="240" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="540" y="115" width="240" height="46" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="540" y="45" width="240" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="583.2" y="120" width="52.8" height="4" fill="#f0a132"/>
+<rect x="660" y="120" width="72" height="4" fill="#f0a132"/>
+<rect x="612" y="133" width="84" height="5" fill="#f0a132"/>
+<rect x="568.8" y="149" width="33.6" height="8" fill="#f0a132"/>
+<rect x="643.2" y="149" width="33.6" height="8" fill="#f0a132"/>
+<rect x="717.6" y="149" width="33.6" height="8" fill="#f0a132"/>
+<text x="660" y="85" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon</text>
+<text x="660" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#1f2933" text-anchor="middle" font-weight="bold">die2</text>
+<rect x="180" y="210" width="640" height="9" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="180" y="219" width="640" height="36" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="180" y="255" width="640" height="60" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="248.8" y="223" width="34" height="8" fill="#f0a132"/>
+<rect x="323.2" y="223" width="34" height="8" fill="#f0a132"/>
+<rect x="397.6" y="223" width="34" height="8" fill="#f0a132"/>
+<rect x="568.8" y="223" width="34" height="8" fill="#f0a132"/>
+<rect x="643.2" y="223" width="34" height="8" fill="#f0a132"/>
+<rect x="717.6" y="223" width="34" height="8" fill="#f0a132"/>
+<text x="500" y="290" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">interposer</text>
+<rect x="397.6" y="223" width="205.2" height="8" fill="#f0a132"/>
+<rect x="253.8" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="253.8" y="183" width="24" height="40" fill="#c8622f"/>
+<rect x="328.2" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="328.2" y="183" width="24" height="40" fill="#c8622f"/>
+<rect x="402.6" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="402.6" y="183" width="24" height="40" fill="#c8622f"/>
+<rect x="573.8" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="573.8" y="183" width="24" height="40" fill="#c8622f"/>
+<rect x="648.2" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="648.2" y="183" width="24" height="40" fill="#c8622f"/>
+<rect x="722.6" y="157" width="24" height="26" fill="#c9ced6"/>
+<rect x="722.6" y="183" width="24" height="40" fill="#c8622f"/>
+<line x1="174" y1="130.75" x2="252.8" y2="153" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="252.8" cy="153" r="3.5" fill="#1f5fae"/>
+<text x="168" y="136" font-family="Consolas, Menlo, monospace" font-size="15" fill="#1f5fae" text-anchor="end">TopMetal2_2</text>
+<text x="168" y="155" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="end">GDS layer 1134</text>
+<line x1="826" y1="130.75" x2="747.6" y2="153" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="747.6" cy="153" r="3.5" fill="#1f5fae"/>
+<text x="832" y="136" font-family="Consolas, Menlo, monospace" font-size="15" fill="#1f5fae" text-anchor="start">TopMetal2_3</text>
+<text x="832" y="155" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">GDS layer 2134</text>
+<line x1="174" y1="250.75" x2="254.8" y2="227" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="254.8" cy="227" r="3.5" fill="#1f5fae"/>
+<text x="168" y="256" font-family="Consolas, Menlo, monospace" font-size="15" fill="#1f5fae" text-anchor="end">TopMetal2</text>
+<text x="168" y="275" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="end">GDS layer 134</text>
+</svg>

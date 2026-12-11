@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 530" width="1000" height="530">
+<rect x="0" y="0" width="1000" height="530" fill="#ffffff"/>
+<rect x="250" y="30" width="330" height="60" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="90" width="330" height="104" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="194" width="330" height="12" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="206" width="330" height="140" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="346" width="330" height="12" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="358" width="330" height="72" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="250" y="430" width="330" height="70" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="330" y="150" width="170" height="18" fill="#f0a132"/>
+<rect x="330" y="384" width="170" height="20" fill="#f0a132"/>
+<rect x="367" y="168" width="96" height="103" fill="#c9ced6"/>
+<rect x="367" y="271" width="96" height="113" fill="#c8622f"/>
+<text x="415" y="65" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon of the die</text>
+<text x="415" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">oxide and metals of the die</text>
+<text x="415" y="164" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="middle">TopMetal2 of the die</text>
+<text x="415" y="399" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="middle">TopMetal2 of the interposer</text>
+<text x="415" y="250" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="middle">SnAg cap</text>
+<text x="415" y="340" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="middle">Cu pillar</text>
+<text x="262" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start">underfill</text>
+<text x="415" y="472" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">silicon of the interposer</text>
+<line x1="634" y1="57.1" x2="560" y2="62" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="560" cy="62" r="3.5" fill="#1f5fae"/>
+<text x="640" y="62" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="start">--stackup sg13g2=SG13G2_die.xml</text>
+<line x1="634" y1="201.1" x2="462" y2="240" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="462" cy="240" r="3.5" fill="#1f5fae"/>
+<text x="640" y="206" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="start">--interconnect-methods ...json</text>
+<text x="640" y="224" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">height and GDS layer of each bump part</text>
+<line x1="634" y1="277.1" x2="462" y2="305" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="462" cy="305" r="3.5" fill="#1f5fae"/>
+<text x="640" y="282" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="start">--connection-materials ...json</text>
+<text x="640" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">copper, solder and underfill properties</text>
+<line x1="634" y1="359.1" x2="566" y2="352" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="566" cy="352" r="3.5" fill="#1f5fae"/>
+<text x="640" y="364" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="start">--attach die1=Passive</text>
+<text x="640" y="382" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">the die goes on top of this dielectric</text>
+<line x1="634" y1="467.1" x2="560" y2="472" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="560" cy="472" r="3.5" fill="#1f5fae"/>
+<text x="640" y="472" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="start">--stackup intm4tm2=interposer.xml</text>
+<line x1="238" y1="267.1" x2="253" y2="290" stroke="#1f5fae" stroke-width="1.3"/>
+<circle cx="253" cy="290" r="3.5" fill="#1f5fae"/>
+<text x="232" y="272" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="end">--boundary-layer</text>
+<text x="232" y="290.2" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="end">die1=900</text>
+<text x="232" y="310" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="end">GDS layer with the</text>
+<text x="232" y="326.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="end">outline of the underfill</text>
+<text x="232" y="60" font-family="Consolas, Menlo, monospace" font-size="14" fill="#1f5fae" text-anchor="end">assembly.chiplet</text>
+<text x="232" y="79" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="end">die1 is flipped and uses</text>
+<text x="232" y="95.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="end">the bump cupillar_opt1</text>
+</svg>
