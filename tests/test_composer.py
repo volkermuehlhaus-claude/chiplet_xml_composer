@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 import pytest
 import yaml
 
-from gds2palace import stackup_reader
+from gds2palace import gds_reader, stackup_reader
 from chiplet_xml_composer import ComposeError, compose, composer
 from chiplet_xml_composer.composer import _clean_interposer_variables, _unique_name, main
 
@@ -102,9 +102,39 @@ def test_die_body_starts_at_mount_plane_plus_stack_height(tmp_path):
         assert cu.zmax - cu.zmin == pytest.approx(28.0, abs=1e-6)
         assert cap.zmin == pytest.approx(cu.zmax, abs=1e-6)
         # the cap ends on the die's pad: its bottommost metal after the flip
-        pads = [m for m in metals.values() if not m.is_sheet and int(m.layernum) >= int(str(boundary)[0]) * 1000
+        pads = [m for m in metals.values() if not m.is_sheet and m not in (cu, cap) and int(m.layernum) >= int(str(boundary)[0]) * 1000
                 and int(m.layernum) < (int(str(boundary)[0]) + 1) * 1000]
         assert cap.zmax == pytest.approx(min(m.zmin for m in pads), abs=1e-6)
+
+
+# ---------- the bumps of each die ----------
+
+def test_bumps_are_told_apart_by_the_underfill_outline():
+    """In the layout, the bumps of both dies are on GDS layers 500 and 501."""
+    folder = os.path.join(EX, "03_two_dies")
+    _, dielectrics, metals = stackup_reader.read_substrate(os.path.join(folder, "combined.xml"))
+    layers = {m.name: int(m.layernum) for m in metals.metals if m.name.startswith(("die1_", "die2_"))}
+    assert layers == {"die1_CuPillar": 1500, "die1_SnAgCap": 1501, "die2_CuPillar": 2500, "die2_SnAgCap": 2501}
+    polygons = gds_reader.read_gds(os.path.join(folder, "layout.gds"), metals.getlayernumbers(),
+                                   purposelist=[0, 35], metals_list=metals,
+                                   gds_boundary_layers=dielectrics.get_boundary_layers())
+    found = {name: [p for p in polygons.polygons if int(p.layernum) == number] for name, number in layers.items()}
+    assert {name: len(ps) for name, ps in found.items()} == dict.fromkeys(layers, 5)
+    assert max(p.xmax for p in found["die1_CuPillar"]) < 590 < min(p.xmin for p in found["die2_CuPillar"])
+
+
+def test_number_of_a_bump_layer_is_free(tmp_path):
+    with open(DIE, encoding="utf-8") as f:
+        text = f.read()
+    die = os.path.join(str(tmp_path), "die.xml")
+    with open(die, "w", encoding="utf-8") as f:
+        f.write(text.replace('Layer="134"', 'Layer="500"'))     # 1500 and 2500 are metals of the dies
+    info = {}
+    compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": die}, info=info,
+                     boundary_layer_map={"die1": 900, "die2": 3501})
+    numbers = [bump["model_gds"] for part in info.values() for bump in part["bumps"]]
+    metal = [layer["gds"] for part in info.values() for layer in part["layers"]]
+    assert len(set(numbers)) == 4 and not set(numbers) & ({500, 501, 900, 3501} | set(metal))
 
 
 def test_stack_lower_than_interposer_dielectric_is_an_error(tmp_path):
@@ -350,8 +380,10 @@ def test_connection_material_thermal_conductivity(tmp_path):
         json.dump(materials, f)
     root = compose_two_dies(connection_materials_path=path).getroot()
     written = {m.get("Name"): m.get("ThermalConductivity") for m in root.iter("Material")}
-    assert {name: written[name] for name in materials["materials"]} == {
-        name: str(10.0 + i) for i, name in enumerate(materials["materials"])}
+    expected = {name: str(10.0 + i) for i, name in enumerate(materials["materials"])}
+    for name in ("CuPillar", "SnAgSolder", "Underfill"):
+        assert written[name] == expected[name]
+    assert "Cu" not in written          # only what the bumps use
     assert sum(1 for m in root.iter("Material") if m.get("Name") == "CuPillar") == 1
 
 

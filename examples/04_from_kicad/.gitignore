@@ -1,0 +1,6 @@
+# IHP's layout of the dies, 35 MB: see get_die_layout.py
+two_die_interposer/chiplets/Metal_Test.gds*
+# what you make when you try the example
+two_die_interposer/outputs/*_em.chiplet
+two_die_interposer/outputs/*_layout*
+*.settings.json

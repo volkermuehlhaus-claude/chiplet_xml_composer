@@ -300,16 +300,17 @@ def reverse_stackup_z_order (dielectrics_list, metals_list, pivot_z):
 def _load_chiplet_file (path):
   """Load a .chiplet assembly YAML file via the chiplet_format_io reference library.
   Args:
-      path (string): path to the .chiplet file
+      path (string or dict): path to the .chiplet file, or its content
   Returns:
       dict: the parsed, validated assembly document
   Raises:
       ComposeError: the file fails to load/validate
   """
   try:
-    return cfio.load(path)
+    return cfio.validate(path) if isinstance(path, dict) else cfio.load(path)
   except cfio.ChipletFormatError as e:
-    raise ComposeError(f'Could not load .chiplet file "{path}": {e}')
+    where = "the assembly" if isinstance(path, dict) else f'.chiplet file "{path}"'
+    raise ComposeError(f'Could not load {where}: {e}')
 
 
 def _load_interconnect_methods (path):
@@ -318,12 +319,14 @@ def _load_interconnect_methods (path):
      a plain JSON sidecar, not part of the .chiplet format itself; a component's `connection:`
      id is only meaningful together with this file (see the "methods" map).
   Args:
-      path (string): path to an interconnect_methods.json file
+      path (string or dict): path to an interconnect_methods.json file, or its content
   Returns:
       dict: the parsed registry
   Raises:
       ComposeError: the file doesn't exist or isn't valid JSON
   """
+  if isinstance(path, dict):
+    return path
   if not os.path.isfile(path):
     raise ComposeError(f'--interconnect-methods file not found: "{path}"')
   try:
@@ -448,6 +451,12 @@ def _gds_layer_numbers (root):
       if operand.get("Layer") is not None:
         numbers.add(int(operand.get("Layer")))
   return numbers
+
+
+def _derived_layers_element (root):
+  """The <DerivedLayers> of a stackup, created if there is none."""
+  element = root.find("./ELayers/DerivedLayers")
+  return element if element is not None else ET.SubElement(root.find("./ELayers"), "DerivedLayers")
 
 
 def _pick_gds_layer_offset (chip_layer_numbers, used_layer_numbers):
@@ -707,7 +716,7 @@ class _NameRenamer:
     self._layer_renames = {}
     self._gds_layer_offset = 0
 
-  def start_chiplet (self, chip_root):
+  def start_chiplet (self, chip_root, outline_layer=None):
     """Call once per chiplet, before renaming any of its elements: computes and remembers this
        chiplet's own GDS layer offset (chosen clear of every layer number used so far,
        including by earlier chiplets) and resets the per-chiplet name-rename maps.
@@ -716,16 +725,30 @@ class _NameRenamer:
        used_gds_layers, so the NEXT chiplet's own _pick_gds_layer_offset() call is chosen
        clear of them too - without this, every chiplet would only ever avoid colliding with
        the base file, not with each other.
+    Args:
+        chip_root (xml.etree.ElementTree.Element): this chiplet's own stackup
+        outline_layer (int, optional): GDS layer of its outline, see compose(). It is moved like
+          the chiplet's other layers, so it must be clear of the others' too.
     """
     self._material_renames = {}
     self._dielectric_renames = {}
     self._layer_renames = {}
     chip_layer_numbers = _gds_layer_numbers(chip_root)
+    if outline_layer is not None:
+      chip_layer_numbers.add(int(outline_layer))
     self._gds_layer_offset = _pick_gds_layer_offset(chip_layer_numbers, self.used_gds_layers)
     self.used_gds_layers.update(n + self._gds_layer_offset for n in chip_layer_numbers)
 
   def gds_layer_offset (self):
     return self._gds_layer_offset
+
+  def free_gds_layer (self, number, drawn):
+    """Reserve a GDS layer number for a derived layer: number, or the next one by 1000 that is
+       free, and not in drawn (numbers with another meaning in the layout)."""
+    while number in self.used_gds_layers or number in drawn:
+      number += 1000
+    self.used_gds_layers.add(number)
+    return number
 
   def _rename (self, kind, used_names, renames, old_name):
     if old_name in renames:
@@ -767,12 +790,14 @@ class _NameRenamer:
 def _load_connection_materials (path):
   """Load a --connection-materials sidecar JSON file.
   Args:
-      path (string): path to the file
+      path (string or dict): path to the file, or its content
   Returns:
       dict: the parsed sidecar - see test_data/connection_materials.json for the shape
   Raises:
       ComposeError: the file doesn't exist or isn't valid JSON
   """
+  if isinstance(path, dict):
+    return path
   if not os.path.isfile(path):
     raise ComposeError(f'--connection-materials file not found: "{path}"')
   try:
@@ -915,11 +940,32 @@ def _raise_schema_version (base_root):
     base_root.set("schemaVersion", needed)
 
 
+def _part_info (base_root, dielectrics_list, metals_list, outline_layer):
+  """The interposer's entry of compose()'s info: nothing in it is renamed or moved."""
+  layers = []
+  for metal in metals_list.metals:
+    number, datatype = stackup_reader.split_layer_id(metal.layernum)
+    layers.append(dict(source=metal.name, name=metal.name, source_gds=number, gds=number,
+                       datatype=datatype))
+  outlines = {outline_layer if d.gdsboundary is None else stackup_reader.split_layer_id(d.gdsboundary)[0]
+              for d in dielectrics_list.dielectrics} - {None}
+  derived = [dict(name=el.get("Name"), gds=int(el.get("Layer")), operands=[(int(o.get("Layer")), int(o.get("Layer")))
+                                                 for o in el.findall("Operand")])
+             for el in base_root.findall("./ELayers/DerivedLayers/DerivedLayer")]
+  return dict(type="interposer", gds_offset=0, attach=None,
+              dielectrics=[dict(source=d.name, name=d.name) for d in dielectrics_list.dielectrics],
+              layers=layers, derived=derived, outlines=[(n, n) for n in sorted(outlines)],
+              bondline=None, underfill_layer=None, bumps=[])
+
+
 def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
              connection_materials_path=None, attach_map=None, boundary_layer_map=None,
-             bondline_material="Underfill", variable_overrides=None, warnings=None):
+             bondline_material="Underfill", variable_overrides=None, warnings=None,
+             outline_layers=None, info=None):
   """Stitch every die component in a .chiplet assembly onto its interposer's stackup XML,
      producing one combined stackup XML tree.
+     Each of the three files (chiplet_path, interconnect_methods_path, connection_materials_path)
+     can also be given as its content, a dict. This is what the GUI does.
   Args:
       chiplet_path (string): path to the .chiplet assembly file
       stackup_map (dict): technology id -> our own stackup XML path - a .chiplet file's own
@@ -954,6 +1000,20 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
       warnings (list, optional): if given, non-fatal findings (e.g. a dimensions.thickness that
         doesn't match the stackup) are appended to it as strings; otherwise they are issued
         with Python's warnings.warn()
+      outline_layers (dict, optional): component id -> GDS layer number of the chip outline in
+        that part's own layout. Every Dielectric of the part that has no Boundary gets this one
+        (for a die moved like its other GDS layers). The stackups that ship with gds2palace have
+        no Boundary: without one, a die or the interposer fills the whole model.
+      info (dict, optional): if given, filled with what became of each part, by component id:
+        "type" ("interposer" or "die"), "gds_offset", "attach" (Dielectric it sits on),
+        "dielectrics" and "layers" (lists of dicts: "source" = name in the part's own stackup,
+        "name" = name in the combined file, and for layers "source_gds", "gds", "datatype"),
+        "derived" (derived layers: "name", "gds" = their number, "operands" as (source_gds, gds)
+        pairs),
+        "outlines" (outline GDS layers as (source_gds, gds) pairs), "bondline" (name of the
+        underfill Dielectric or None), "underfill_layer", "bumps" (list of dicts "name",
+        "material", "gds" = the number in the layout, "datatype", "model_gds" = the number of its
+        derived layer, "height")
   Returns:
       xml.etree.ElementTree.ElementTree: the combined stackup, ready to write with
         stackup_reader-compatible structure (call .write(path, encoding="UTF-8",
@@ -965,6 +1025,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
   attach_map = attach_map or {}
   boundary_layer_map = boundary_layer_map or {}
   variable_overrides = variable_overrides or {}
+  outline_layers = outline_layers or {}
+  info = {} if info is None else info
   report_warnings = warnings is None
   warnings = [] if warnings is None else warnings
   warnings_start = len(warnings)
@@ -978,6 +1040,11 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
     if component_id not in composed_ids:
       raise ComposeError(
           f'--variable {component_id}:...: no interposer or die component "{component_id}" in '
+          f'the .chiplet file (components composed: {", ".join(composed_ids)})')
+  for component_id in outline_layers:
+    if component_id not in composed_ids:
+      raise ComposeError(
+          f'--outline-layer {component_id}=...: no interposer or die component "{component_id}" in '
           f'the .chiplet file (components composed: {", ".join(composed_ids)})')
 
   interconnect_methods = None
@@ -1016,6 +1083,11 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
   _, base_dielectrics, base_metals = stackup_reader.parse_substrate(base_root)
   _strip_interposer_outer_air(base_root, base_dielectrics)
   interposer_heights = _interposer_heights(base_dielectrics, base_metals)
+  interposer_outline = outline_layers.get(interposer_component["id"])
+  if interposer_outline is not None:
+    for el in base_root.findall("./ELayers/Dielectrics/Dielectric"):
+      if el.get("Boundary") is None:
+        el.set("Boundary", str(int(interposer_outline)))
   _bake_substrate_offset(base_root)
   _check_body_thickness(interposer_component, base_dielectrics, base_path, warnings)
   # after the AIR removal, so a Variable only that AIR used is dropped too; the dies add no
@@ -1040,6 +1112,10 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
   comment_index = list(base_root).index(variables_el) + 1 if variables_el is not None else 0
 
   renamer = _NameRenamer(base_root)
+  if interposer_outline is not None:
+    renamer.used_gds_layers.add(int(interposer_outline))
+  info[interposer_component["id"]] = _part_info(base_root, base_dielectrics, base_metals,
+                                                interposer_outline)
   # thermal tables already in the combined file (the interposer's own), name -> points - see
   # _merge_thermal_tables()
   base_variables = _resolved_variables(base_root)
@@ -1047,6 +1123,12 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
                   for t in base_root.findall("./Tables/Table")}
   added_connection_material_names = set()  # shared across every die this compose() run - see
                                             # _ensure_connection_material()'s own docstring
+  # GDS layers of the layout that are in no stackup file: the bumps and the underfill outlines
+  drawn_numbers = {int(n) for n in boundary_layer_map.values()}
+  for die in die_components:
+    if die.get("connection"):
+      drawn_numbers |= {layer["gds_layer"] for layer in _resolve_connection_stack(interconnect_methods,
+                                                                                  die["connection"])}
   base_dielectrics_el = base_root.find("./ELayers/Dielectrics")
   base_layers_el = base_root.find("./ELayers/Layers")
   base_materials_el = base_root.find("./Materials")
@@ -1061,7 +1143,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
           f'Component "{component_id}" has no --attach mapping (which Dielectric in the '
           f'interposer\'s stackup it attaches to)')
 
-    renamer.start_chiplet(chip_root)
+    outline_layer = outline_layers.get(component_id)
+    renamer.start_chiplet(chip_root, outline_layer)
     gds_offset = renamer.gds_layer_offset()
 
     # ---- read and preprocess this chiplet's own resolved stackup ----
@@ -1091,6 +1174,10 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
     # anchor below and the Dielectrics loop further down both need "this chiplet's own bottommost
     # Dielectric", and both must agree on which one that is
     ordered_dielectrics = sorted(chip_dielectrics.dielectrics, key=lambda d: d.zmin)
+
+    part = info[component_id] = dict(type="die", gds_offset=gds_offset, attach=attach_point,
+                                     dielectrics=[], layers=[], derived=[], outlines=[],
+                                     bondline=None, underfill_layer=None, bumps=[])
 
     # ---- connection stack: bridging Dielectric + one real via Layer per bump/pillar layer ----
     connection_id = die.get("connection")
@@ -1127,7 +1214,9 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         # The interposer's own oxide/passivation above that metal lies inside the stack's height,
         # so the bondline Dielectric, which starts on --attach's top surface, is that much
         # thinner than the stack. The vias start at the metal; the last one reaches on into the
-        # die, through its own passivation/oxide, to its bottommost metal (its pad). See
+        # die, through its own passivation/oxide, to its bottommost metal (its pad). A pad that
+        # sticks out of the die's body (e.g. on a PCB) is the seating plane instead: the stack
+        # ends on it, and the body is that much higher, with underfill around the metal. See
         # HOW_IT_WORKS.md#connection-stack-z-mounting.
         attach_dielectric = base_dielectrics.get_by_name(attach_point)
         if attach_dielectric is None:
@@ -1139,8 +1228,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
             chip_metals, f'the stackup of component "{component_id}"')
         gap_below_attach = attach_dielectric.zmax - interposer_top_metal.zmax
         metal_offset_in_die = chip_bottom_metal.zmin - ordered_dielectrics[0].zmin
-        bondline_thickness = total_height - gap_below_attach
-        if bondline_thickness <= 1e-6:
+        if total_height - gap_below_attach <= 1e-6:
           raise ComposeError(
               f'Component "{component_id}": connection: "{connection_id}" is {total_height:g} um '
               f'high, but the interposer has {gap_below_attach:.4f} um of dielectric between the '
@@ -1148,6 +1236,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
               f'"{attach_point}" (where the die would rest) - the die would sit inside the '
               f'interposer')
 
+        bondline_thickness = total_height - gap_below_attach + max(0.0, -metal_offset_in_die)
         bondline_name = _unique_name(renamer.dielectric_names, f"{component_id}_bondline")
         renamer.dielectric_names.add(bondline_name)
         bondline_el = ET.SubElement(base_dielectrics_el, "Dielectric")
@@ -1157,6 +1246,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         bondline_el.set("ReferenceEdge", "Top")
         bondline_el.set("Thickness", f"{bondline_thickness:.4f}")
         bondline_el.set("Boundary", str(int(boundary_layer)))
+        part["bondline"] = bondline_name
+        part["underfill_layer"] = int(boundary_layer)
 
         # each via/pillar layer is Referenced off the bondline's own Bottom edge (= the top of
         # --attach), so the stack starts gap_below_attach below it, at the interposer's metal.
@@ -1165,6 +1256,13 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         # (a Layer referencing an interposer Dielectric directly is always interposer-scoped).
         # A via/metal Layer overlapping a neighbouring Dielectric is normal in this format;
         # find_z_overlaps() only flags two overlapping Dielectrics.
+        #
+        # The bumps of all dies are on the same GDS layers in the layout (IHP's registry numbers, as
+        # KiCad exports them), but they can differ in height: another bump type, or another
+        # passivation that the last layer goes through. gds2palace builds every Layer on a GDS layer
+        # from the same polygons. So each die's bumps are a DerivedLayer: the polygons on the bump
+        # layer inside the outline of this die's underfill.
+        model_gds = {}            # GDS layer in the layout -> number of the derived layer
         via_offset_zmin = -gap_below_attach
         for i, layer in enumerate(stack_layers):
           _ensure_connection_material(
@@ -1175,19 +1273,38 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
           renamer.layer_names.add(via_name)
           via_zmin = via_offset_zmin
           via_offset_zmin += layer["height"]
-          via_zmax = via_offset_zmin + (metal_offset_in_die if i == len(stack_layers) - 1 else 0.0)
+          via_zmax = via_offset_zmin + (max(0.0, metal_offset_in_die) if i == len(stack_layers) - 1 else 0.0)
+          if layer["gds_layer"] not in model_gds:
+            number = model_gds[layer["gds_layer"]] = renamer.free_gds_layer(
+                layer["gds_layer"] + max(gds_offset, 1000), drawn_numbers)
+            derived_el = ET.SubElement(_derived_layers_element(base_root), "DerivedLayer")
+            derived_el.set("Name", via_name)
+            derived_el.set("Layer", str(number))
+            derived_el.set("Operation", "AND")
+            for operand in (layer["gds_layer"], int(boundary_layer)):
+              ET.SubElement(derived_el, "Operand").set("Layer", str(operand))
           via_el = ET.SubElement(base_layers_el, "Layer")
           via_el.set("Name", via_name)
           via_el.set("Type", "VIA")
           via_el.set("Material", layer["material"])
-          via_el.set("Layer", str(layer["gds_layer"]))
+          via_el.set("Layer", str(model_gds[layer["gds_layer"]]))
           via_el.set("Reference", bondline_name)
           via_el.set("ReferenceEdge", "Bottom")
           via_el.set("Zmin", f"{via_zmin:.4f}")
           via_el.set("Zmax", f"{via_zmax:.4f}")
+          part["bumps"].append(dict(name=via_name, material=layer["material"], gds=layer["gds_layer"],
+                                    datatype=layer["gds_datatype"], model_gds=model_gds[layer["gds_layer"]],
+                                    height=layer["height"]))
 
         current_reference = bondline_name
         current_edge = "Top"
+
+    if part["bondline"] is None:
+      metal = min((m for m in chip_metals.metals if not m.is_sheet), key=lambda m: m.zmin, default=None)
+      if metal is not None and metal.zmin < ordered_dielectrics[0].zmin - 1e-6:
+        warnings.append(
+            f'{component_id}: its metal {metal.name} sticks out {ordered_dielectrics[0].zmin - metal.zmin:g} um at '
+            f'the bottom. Without bumps, it ends up inside the interposer')
 
     # ---- thermal Tables: copied (or shared when identical) before the Materials that use them ----
     chip_variables = _resolved_variables(chip_root)
@@ -1248,6 +1365,12 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         el.set("Boundary", str(number + gds_offset))
         if datatype is not None:
           el.set("BoundaryDatatype", str(datatype))
+      elif outline_layer is not None:
+        number = int(outline_layer)
+        el.set("Boundary", str(number + gds_offset))
+      if el.get("Boundary") is not None and (number, number + gds_offset) not in part["outlines"]:
+        part["outlines"].append((number, number + gds_offset))
+      part["dielectrics"].append(dict(source=dielectric.name, name=new_name))
       if getattr(dielectric, "priority", 0):
         el.set("Priority", str(dielectric.priority))
       current_reference = new_name
@@ -1271,6 +1394,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
       el.set("Layer", str(number + gds_offset))
       if datatype is not None:
         el.set("Datatype", str(datatype))
+      part["layers"].append(dict(source=metal.name, name=new_name, source_gds=number,
+                                 gds=number + gds_offset, datatype=datatype))
       if metal_reference is None:
         # first metal in this chiplet (by zmin) - anchor it to whichever Dielectric its zmin
         # actually falls inside, so it starts at the right height rather than always at the
@@ -1296,17 +1421,20 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
     #      gds_offset, same convention as merge_chiplet_stackup.py ----
     chip_derived_el = chip_root.find("./ELayers/DerivedLayers")
     if chip_derived_el is not None:
-      base_derived_el = base_root.find("./ELayers/DerivedLayers")
-      if base_derived_el is None:
-        base_derived_el = ET.SubElement(base_root.find("./ELayers"), "DerivedLayers")
+      base_derived_el = _derived_layers_element(base_root)
       for dl_el in chip_derived_el:
         new_el = copy.deepcopy(dl_el)
         for el in new_el.iter():
           _resolve_expressions(el, chip_variables)
         new_el.set("Name", renamer.rename_layer(new_el.get("Name")))
         new_el.set("Layer", str(int(new_el.get("Layer")) + gds_offset))
+        operands = []
         for operand_el in new_el.findall("Operand"):
-          operand_el.set("Layer", str(int(operand_el.get("Layer")) + gds_offset))
+          number = int(operand_el.get("Layer"))
+          operand_el.set("Layer", str(number + gds_offset))
+          operands.append((number, number + gds_offset))
+        part["derived"].append(dict(name=new_el.get("Name"), gds=int(new_el.get("Layer")),
+                                    operands=operands))
         base_derived_el.append(new_el)
 
   _raise_schema_version(base_root)
@@ -1365,6 +1493,11 @@ def main (argv=None):
                        action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="boundary_layer_map",
                        help="component id -> GDS layer number for its bridging Dielectric's "
                             "Boundary=, repeatable")
+  parser.add_argument("--outline-layer", metavar="COMPONENT_ID=GDSLAYER",
+                       action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="outline_layers",
+                       help="component id -> GDS layer number of the chip outline in that part's own "
+                            "layout, used as Boundary= of every Dielectric of the part that has none, "
+                            "repeatable")
   parser.add_argument("--interconnect-methods", default=None,
                        help="path to interconnect_methods.json - required if any component "
                             "declares connection:")
@@ -1390,6 +1523,8 @@ def main (argv=None):
   print("  stackup map:          ", args.stackup_map)
   print("  attach map:           ", args.attach_map)
   print("  boundary layer map:   ", args.boundary_layer_map)
+  if args.outline_layers:
+    print("  outline layers:       ", args.outline_layers)
   print("  interconnect methods: ", args.interconnect_methods)
   print("  connection materials: ", args.connection_materials)
   print("  bondline material:    ", args.bondline_material)
@@ -1399,6 +1534,7 @@ def main (argv=None):
   compose_warnings = []
   try:
     boundary_layer_map = {k: int(v) for k, v in args.boundary_layer_map.items()}
+    outline_layers = {k: int(v) for k, v in args.outline_layers.items()}
     tree = compose(
         chiplet_path=args.chiplet_file,
         stackup_map=args.stackup_map,
@@ -1409,6 +1545,7 @@ def main (argv=None):
         bondline_material=args.bondline_material,
         variable_overrides=args.variable_overrides,
         warnings=compose_warnings,
+        outline_layers=outline_layers,
     )
   except ComposeError as e:
     print(f"ERROR: {e}")

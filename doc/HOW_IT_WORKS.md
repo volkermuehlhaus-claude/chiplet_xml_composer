@@ -128,10 +128,10 @@ Here is what happens for each die:
    Every native GDS layer number in this die's own stackup XML gets shifted too. The shift is a
    chosen multiple of 1000, picked clear of every layer number already claimed.
 
-   One number is the exception: the connection-stack via's own GDS layer number, from
-   `interconnect_methods.json`. This one is never shifted. It is a fixed, shared, PDK-wide
-   registry number, not a technology-arbitrary one. Two dies using the same bump method are
-   supposed to share it.
+   The connection-stack vias are the exception: in the layout, their GDS layer number from
+   `interconnect_methods.json` is never shifted. It is a fixed, PDK-wide registry number, and the
+   one that IHP's KiCad plugin exports. The combined file tells the dies' bumps apart instead, see
+   [The bumps of each die](#the-bumps-of-each-die).
 
 7. **Copy DerivedLayers, if any.** Their target `Layer=` and every `Operand Layer=` get shifted
    by the same offset as step 6. A `DerivedLayer` has no z-position of its own. It is a pure
@@ -202,6 +202,10 @@ it that way:
   die's own dielectric below its bottommost metal (its pad, after the flip), so it ends on that
   metal: 1.9 µm into the die in the examples. The contract places only the die's body; this
   extension is what makes the bump touch the die's pad.
+- **A pad that sticks out of the body** (a bottommost metal below the outermost dielectric, e.g. on a
+  PCB) is the seating plane instead of the body: the last via ends on it at mount plane + total
+  height, and the bondline is thicker by as much as the metal sticks out. The contract does not cover
+  this case.
 
 All vias are `Reference`d to the bondline's own `Bottom` edge, so their chain stays inside the
 chiplet's subtree (see [Chiplet detection](#chiplet-detection-branch-points-not-just-attachments)),
@@ -243,6 +247,28 @@ For each die, in order:
   first free variant: `name`, then `name_2`, then `name_3`, and so on. The `_` keeps the counter
   apart from the name: `Metal4_2`, not `Metal42`, which would read like a layer of its own.
 
+## The bumps of each die
+
+gds2palace builds every Layer on a GDS layer from the same polygons. If the bumps of two dies were
+Layers on GDS layer 500, each die would get the bumps of both, and bumps of different height would
+run into metals of the other die (`touches another conductor layer`). Heights differ between bump
+methods, and also between dies with the same method: the last via reaches through the die's own
+passivation to its pad.
+
+So each via is a `DerivedLayer`: the AND of the registry's GDS layer and the die's underfill outline
+(`--boundary-layer`).
+
+```xml
+<DerivedLayer Name="die2_CuPillar" Layer="2500" Operation="AND">
+  <Operand Layer="500" />
+  <Operand Layer="901" />
+</DerivedLayer>
+```
+
+Its number is the registry's plus the die's offset (at least 1000), or the next one by 1000 that is
+neither in a stackup nor drawn in the layout. A bump outside the underfill outline is not in the
+model.
+
 ## Connection-material sourcing and deduplication
 
 A connection method's materials, and the bondline material, are resolved once per whole
@@ -253,11 +279,8 @@ appended to the interposer's own `<Materials>` block. A second die using the sam
 method, later in the same run, finds `CuPillar` already in that set and does nothing - it
 reuses the existing element instead of creating a second one.
 
-This mirrors how a connection method's GDS layer number is already handled (see
-[Name/GDS-layer collision avoidance](#namegds-layer-collision-avoidance)): the via layer number
-is a fixed, PDK-wide registry number, so two dies sharing a connection method are meant to share
-it, never get their own private offset copy. A connection material is the same kind of
-fact - it names one real physical material, and two Cu-pillar bumps in the same assembly use the
+A connection material is like a connection method's GDS layer number in the layout, which all dies
+share, too. It names one real physical material, and two Cu-pillar bumps in the same assembly use the
 literal same material, not two coincidentally-identical ones. Deduplicating them keeps the
 output's `<Materials>` block from growing a redundant entry per die and keeps `Name="CuPillar"`
 meaning one thing throughout the file.
@@ -403,8 +426,9 @@ CI use of this tool never needs to open a GUI to know whether the result is clea
 
 ## Known v1 limitations
 
-- No GDSII geometry is read, placed, rotated, or mirrored. `position`, `rotation`, and `anchor`
-  are ignored entirely. See [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md).
+- The command line reads no GDSII geometry, and ignores `position`, `rotation`, and `anchor`. See
+  [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md). Only the window uses them, to make the layout of an
+  assembly from KiCad (`layout.py`, see [GUI.md](GUI.md#save-the-layout)).
 - Exactly one `interposer` component is supported per assembly. There is no die-on-die stacking
   and no support for multiple interposers.
 - `type: substrate` is not modeled at all.

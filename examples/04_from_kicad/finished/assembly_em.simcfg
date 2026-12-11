@@ -1,0 +1,36 @@
+{
+    "application": "setupEM",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0
+        ],
+        "GdsFile": "assembly_em.gds",
+        "SubstrateFile": "assembly.xml",
+        "cellname": "ASSEMBLY",
+        "margin": 0
+    },
+    "ports": [
+        {
+            "portnumber": 1,
+            "source_layernum": 201,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "X",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 2,
+            "source_layernum": 202,
+            "target_layername": "TopMetal2_3",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "X",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        }
+    ]
+}

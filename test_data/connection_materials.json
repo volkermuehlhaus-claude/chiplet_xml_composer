@@ -1,6 +1,5 @@
 {
-  "description": "chiplet_xml_composer's OWN material-property sidecar. This has no counterpart in the real .chiplet/interconnect_methods.json ecosystem - IHP's own interconnect_methods.json only names materials (layer_registry.<name>.material, methods.<id>.connection_stack.layers[].material), it never carries electrical/thermal properties for them. Every value here is deliberately sourced below rather than guessed, since chiplet_xml_composer never invents a material property at merge time - it requires one to be defined here (a same-named Material in a --stackup input file is an error, not a second source) and refuses to run otherwise. Optional per material: \"thermal_conductivity\" (W/mK), needed only for thermal (Elmer) models - not given below, since no sourced values were at hand.",
-
+  "description": "chiplet_xml_composer's OWN material-property sidecar. This has no counterpart in the real .chiplet/interconnect_methods.json ecosystem - IHP's own interconnect_methods.json only names materials (layer_registry.<name>.material, methods.<id>.connection_stack.layers[].material), it never carries electrical/thermal properties for them. Every value here is deliberately sourced below rather than guessed, since chiplet_xml_composer never invents a material property at merge time - it requires one to be defined here (a same-named Material in a --stackup input file is an error, not a second source) and refuses to run otherwise. Optional per material: \"thermal_conductivity\" (W/mK), needed only for thermal (Elmer) models - not given below, since no sourced values were at hand. \"label\" (name shown in the window's list) and \"also\" (other names of the same material) are only used by the window.",
   "materials": {
     "CuPillar": {
       "type": "Conductor",
@@ -15,11 +14,84 @@
       "source": "Within the published resistivity range for SAC305 (Sn96.5/Ag3.0/Cu0.5) solder, 13.0-14.5 uOhm*cm -> 6.9e6-7.7e6 S/m. See https://us.rs-online.com/m/d/8d9ef1f686bf70839a288bf4fd8e669e.pdf and https://www.researchgate.net/figure/Electrical-resistivity-of-SAC305-solder-alloy-with-different-surface-finish_fig4_338055862"
     },
     "Underfill": {
+      "label": "Epoxy underfill",
       "type": "Dielectric",
       "permittivity": 3.5,
       "dielectric_loss_tangent": 0.018,
       "color": "d0d0d0",
       "source": "Typical epoxy-resin flip-chip underfill: dielectric constant ~3.5-3.8, loss tangent ~0.018-0.02. See https://imapsource.org/api/v1/articles/56030-flip-chip-underfill-rf-characterization.pdf and https://www.researchgate.net/publication/224153258_Design_of_Flip-Chip_Interconnect_Using_Epoxy-Based_Underfill_Up_to_V_-Band_Frequencies_With_Excellent_Reliability - real formulations vary; consult a supplier datasheet for a specific product."
+    },
+    "Cu": {
+      "label": "Copper",
+      "also": ["Copper"],
+      "type": "Conductor",
+      "conductivity": 59600000.0,
+      "color": "ff0000",
+      "source": "Bulk copper, 1.68 uOhm*cm (CRC Handbook of Chemistry and Physics). Electroplated copper can be a little lower."
+    },
+    "SnAg": {
+      "label": "Tin-silver solder, Sn-3.5Ag",
+      "also": ["Sn-3.5Ag", "Sn96.5Ag3.5"],
+      "type": "Conductor",
+      "conductivity": 8130000.0,
+      "color": "c0c0c0",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 12.3 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "SAC305": {
+      "label": "Tin-silver-copper solder, SAC305",
+      "also": ["Sn96.5Ag3.0Cu0.5", "Sn-3.0Ag-0.5Cu"],
+      "type": "Conductor",
+      "conductivity": 7400000.0,
+      "color": "c0c0c0",
+      "source": "Within the published resistivity range for SAC305 (Sn96.5/Ag3.0/Cu0.5) solder, 13.0-14.5 uOhm*cm -> 6.9e6-7.7e6 S/m. See https://us.rs-online.com/m/d/8d9ef1f686bf70839a288bf4fd8e669e.pdf and https://www.researchgate.net/figure/Electrical-resistivity-of-SAC305-solder-alloy-with-different-surface-finish_fig4_338055862"
+    },
+    "SnPb": {
+      "label": "Tin-lead solder, Sn-37Pb",
+      "also": ["Sn-37Pb", "Sn63Pb37"],
+      "type": "Conductor",
+      "conductivity": 6900000.0,
+      "color": "c0c0c0",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 14.5 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "Sn": {
+      "label": "Tin",
+      "also": ["Tin"],
+      "type": "Conductor",
+      "conductivity": 8700000.0,
+      "color": "c0c0c0",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.19: 11.5 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "AuSn": {
+      "label": "Gold-tin solder, Au-20Sn",
+      "also": ["Au-20Sn", "Au80Sn20"],
+      "type": "Conductor",
+      "conductivity": 6250000.0,
+      "color": "e0c060",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 2.2.4: 16 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "Au": {
+      "label": "Gold",
+      "also": ["Gold"],
+      "type": "Conductor",
+      "conductivity": 41000000.0,
+      "color": "e0c060",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 2.2.5: 2.44 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "In": {
+      "label": "Indium",
+      "also": ["Indium"],
+      "type": "Conductor",
+      "conductivity": 11900000.0,
+      "color": "c0c0c0",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 2.2.5: 8.37 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
+    },
+    "Air": {
+      "label": "Air, no underfill",
+      "type": "Dielectric",
+      "permittivity": 1.0,
+      "dielectric_loss_tangent": 0.0,
+      "color": "d0d0d0",
+      "source": "Air: permittivity 1, no loss."
     }
   }
 }

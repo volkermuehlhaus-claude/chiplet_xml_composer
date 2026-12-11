@@ -1,0 +1,126 @@
+# The window
+
+Combine your stackups without a command line. You see the assembly as a picture while you build it.
+
+<img src="images/gui_window.png" alt="The window, with two dies on an interposer" width="850">
+
+## Start it
+
+```bash
+pip install -e ".[gui]"
+chiplet_xml_composer_gui
+```
+
+To look around first, choose an example with **File > Open example**.
+
+## Four steps
+
+### 1. Choose the stackups
+
+A new assembly has an interposer and one die. Give each its stackup file: drop the file on it, or click it and choose
+the file. These are the same files you use to simulate the chips alone.
+
+<img src="images/gui_start.png" alt="A new assembly: drop the stackup files here" width="700">
+
+The line at the bottom always tells you what to do next.
+
+### 2. Set up the dies
+
+Click a die, and set it up on the right:
+
+- **Mounting:** face up or flip chip
+- **Bumps:** the bump type, or *no bumps*
+- **Total thickness:** shown if the stackup file has a variable for it
+
+More dies? Click **Add die** in the picture.
+
+The drawing at the lower right shows one bump enlarged, with layer names, GDS layers and heights.
+
+> The metal in the pictures is only an example, to show what is connected to what. Point at it with the mouse to see
+> the whole path from chip to chip. It is not your layout.
+
+### 3. Save the result
+
+When the bottom line is green, choose **File > Save combined stackup**. **File > Open in setupEM** saves it and opens it
+there.
+
+The **Stackup** tab shows the combined stackup first, as setupEM will show it.
+
+### 4. Draw the layout
+
+The dies get new GDS layers, so that the simulator can tell them apart. The **GDS layers** tab lists all of them:
+
+<img src="images/gui_gds_layers.png" alt="Table of the GDS layers of each part" width="700">
+
+How to use them: [Prepare the layout](USAGE.md#4-prepare-the-layout). If your assembly comes from KiCad, the window
+[makes the layout for you](#save-the-layout).
+
+## Save your assembly
+
+**File > Save** writes two files. Keep them together:
+
+| File | What is in it |
+|---|---|
+| `name.chiplet` | the dies, how they are mounted, and the bumps |
+| `name.chiplet.settings.json` | the stackup files and all other settings |
+
+## You have a .chiplet file from KiCad
+
+Open it, or drop it on the window. Dies, mounting and bumps are read from it. You only choose the stackup files.
+
+- **You export it again from KiCad:** the window notices and reads it again. Your stackups stay.
+- **You change the assembly in the window:** it is saved as a copy. Your KiCad file is never changed.
+
+A `.chiplet` file that you make in the window has no die positions. You cannot use it to place dies in KiCad.
+
+### Save the layout
+
+KiCad's file says where the dies are, and which GDS file each of them has. From these, the window makes the layout for
+the simulation. [Example 04](../examples/04_from_kicad/) shows it step by step, with files to try it.
+
+1. **Open the Layout tab.** It shows the assembly from above: the bumps, and the metal they land on.
+
+   <img src="images/gui_layout.png" alt="The Layout tab, with an area marked for the simulation" width="700">
+
+   Bumps that miss their pad are red. Below the picture, you read what is wrong.
+2. **Drag a rectangle** around the part you want to simulate. Without one, the complete chips are saved.
+3. **Choose File > Save layout.** This saves two files that belong together: the layout (`.gds`) and its stackup
+   (`.xml`). The stackup has only the dies that are in the layout.
+4. **Add the ports.** Use [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) in KLayout: your
+   rectangle is already its export region. Or draw them yourself and use setupEM.
+5. **In setupEM, set "Dielectric stackup: oversize by" to 0.** Otherwise every die becomes larger than it is, see
+   [Simulate](USAGE.md#5-simulate).
+
+The saved layout is ready for the simulation: dies placed and mirrored, each on its own GDS layers, outlines added, and
+all layers left out that the stackup does not use. Everything is on datatype 0.
+
+**Simplify the shapes** turns round bumps into octagons, merges via arrays, and fills the small openings in wide metal.
+[gds_prepare_for_EM](https://github.com/VolkerMuehlhaus/gds_prepare_for_EM) does this. The simulation is then much
+faster.
+
+## Other bumps
+
+The window comes with one bump type, IHP's copper pillar `cupillar_opt1`. For others, choose **Load bump file...** at
+the end of the **Bumps** list, and open IHP's
+[interconnect_methods.json](https://github.com/IHP-GmbH/chiplet-system-spec/blob/main/examples/interconnect_methods.json).
+
+That file has no conductivities. The window knows the usual metals and fills in their values: copper, solders with
+tin-silver, SAC305, tin-lead or gold-tin, pure tin, gold and indium. It only asks for a material that it does not know.
+
+To see or change a value, click the material under **Materials**. Choose another one from the list, or enter your own
+value.
+
+<img src="images/gui_material.png" alt="The list of bump materials" width="500">
+
+Every die can have another bump type. In the layout, draw each bump inside the underfill outline of its die.
+
+## Under More
+
+Rarely needed. The window fills these in for you:
+
+| Setting | Meaning |
+|---|---|
+| **Sits on** | The dielectric of the interposer that the die goes on. |
+| **... height** | The height of each part of the bump, for example if you know the solder height after reflow. |
+| **Underfill outline** | The GDS layer where you draw the outline of the underfill. |
+| **Chip outline** | The GDS layer of the chip outline in the part's own layout. Used if the stackup file does not name one. |

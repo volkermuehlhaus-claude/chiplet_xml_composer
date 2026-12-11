@@ -50,7 +50,8 @@ chiplet_xml_composer \
 <img src="combined_preview.png" alt="Combined stackup" width="560">
 
 - **Below:** the interposer, unchanged.
-- **Middle:** the underfill, `die1_bondline`, with the two bump layers on GDS layers 500 and 501.
+- **Middle:** the underfill, `die1_bondline`, with the two bump layers. In the layout they are on GDS
+  layers 500 and 501, [not on 1500 and 1501](../../doc/USAGE.md#the-bumps-of-each-die).
 - **Above:** the die, upside down. Its silicon is now on top, and its `TopMetal2_2` is at the
   bottom, on the bumps.
 
@@ -62,7 +63,7 @@ underfill is only 42.1 µm thick:
 ## Simulate
 
 Load [`layout.gds`](layout.gds) and `combined.xml` in setupEM, with **Read this datatype
-(purpose)** set to `0, 35`, and add two ports:
+(purpose)** set to `0, 35` and **Dielectric stackup: oversize by** set to `0`, and add two ports:
 
 | Port | GDS layer | Target layer | Direction |
 |---|---|---|---|

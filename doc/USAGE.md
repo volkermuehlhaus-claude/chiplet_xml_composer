@@ -25,8 +25,9 @@ the bumps, and every die on top of it, turned upside down if it is mounted as a 
 
 <img src="images/overview.svg" alt="Stackups, assembly and bumps go in, one combined stackup comes out" width="800">
 
-It only combines **stackups**. It does not read or place any layout. How the layout must look is
-shown in [Prepare the layout](#4-prepare-the-layout).
+On the command line, it only combines **stackups**. How the layout must look is shown in
+[Prepare the layout](#4-prepare-the-layout). For assemblies from KiCad, [the window](GUI.md#save-the-layout)
+can make the layout, too.
 
 ## 2. What you need
 
@@ -39,8 +40,8 @@ shown in [Prepare the layout](#4-prepare-the-layout).
 | **Bump materials** (JSON) | conductivity of copper and solder, permittivity of the underfill | [`connection_materials.json`](../test_data/connection_materials.json) is a start: check the values |
 
 The last two files are only needed for dies on bumps.
-The materials file must have every material name of the bump file. IHP's bump file calls them `Cu`,
-`SnAg` and `SAC305`.
+The materials file must have every material name of the bump file. The one we ship knows the names in
+IHP's bump file (`Cu`, `SnAg`, `SAC305`) and some other usual bump metals.
 
 Older stackup files that use `<Substrate Offset>` are fine, too.
 
@@ -69,6 +70,9 @@ components:
 
 ## 3. Combine the stackups
 
+**The easy way** is [the window](GUI.md): no `.chiplet` file and no options needed. This chapter shows
+the command line.
+
 Run this in the repository folder. It is [example 02](../examples/02_flip_chip_cupillar/):
 
 ```bash
@@ -91,8 +95,8 @@ This picture shows what each option is for:
   name in the `.chiplet` file.
 - **`--attach`**: the dielectric of the interposer that the die goes on, usually its topmost one.
   The name is the one in the interposer's stackup file.
-- **`--boundary-layer`**: a GDS layer number of your choice. You will draw the outline of the
-  underfill on it.
+- **`--boundary-layer`**: a GDS layer number that is not used in any of your stackups. You will draw
+  the outline of the underfill on it.
 
 At the end, the tool checks the result. This is what you want to see:
 
@@ -123,25 +127,29 @@ the same numbers, so in the combined stackup the dies get new ones:
 | Interposer | unchanged |
 | First die | its own numbers **+ 1000** |
 | Second die | its own numbers **+ 2000**, and so on |
-| Bumps | fixed, from the bump file: 500 (Cu pillar) and 501 (SnAg cap), datatype 35 |
+| Bumps | from the bump file: 500 (Cu pillar) and 501 (SnAg cap), datatype 35. The same for all dies |
 | Underfill | the number you gave with `--boundary-layer` |
+
+In [the window](GUI.md), the **GDS layers** tab lists all numbers.
 
 <img src="images/layer_numbers.svg" alt="Top view of an assembly layout with its GDS layer numbers" width="850">
 
 To build the layout:
 
 1. **Draw the outlines.** Each part needs one: interposer (39), dies (1039, 2039) and underfill
-   (900, 901). The underfill outline is usually the same as the die's.
+   (900, 901). The underfill outline is usually the same as the die's. The stackup of a die must name
+   its outline layer (`Boundary=`). If it does not, add `--outline-layer die1=39`.
 2. **Place the interposer layout** as it is.
 3. **Place each die layout** with its new layer numbers. A flipped die must be mirrored:
 
    <img src="images/mirror.svg" alt="A flipped die is mirrored left to right" width="700">
 
-4. **Draw the bumps**: the same shape on 500 and on 501.
+4. **Draw the bumps**: the same shape on 500 and on 501. Each bump must be inside the underfill
+   outline of its die, or it will be missing in the model.
 5. **Draw the ports** as usual.
 
 Not sure about a number? Every `Layer=` and `Boundary=` in `combined.xml` is a number the layout
-must use.
+must use. The bumps are the exception, see [The bumps of each die](#the-bumps-of-each-die).
 
 Examples 02 and 03 come with a finished `layout.gds` that you can look at.
 
@@ -150,9 +158,15 @@ Examples 02 and 03 come with a finished `layout.gds` that you can look at.
 The combined stackup is used like any other. In setupEM, on the **Input Files** tab:
 
 1. Choose the assembly layout and `combined.xml`.
-2. Set **Read this datatype (purpose)** to `0, 35`. The bumps are on datatype 35.
+2. Set **Read this datatype (purpose)** to `0, 35`. The bumps are on datatype 35. (In a layout saved
+   from the window, everything is on datatype 0: leave it at `0`.)
 
-Then set up ports and mesh as usual. The port target layers are the new names, for example
+Then, where you set up the mesh, set **Dielectric stackup: oversize by** to `0`. setupEM adds this
+distance around every dielectric, so it also makes each die larger than it is. If two dies then
+touch, you get `Dielectrics ... overlap`. For space around the model, use **Air layer thickness around
+stackup**.
+
+Set up ports and mesh as usual. The port target layers are the new names, for example
 `TopMetal2_2` for the top metal of the first die.
 
 ## 6. Face up or flip chip
@@ -179,6 +193,8 @@ the interposer's passivation.
 IHP gives solder heights **before** reflow. In the finished assembly the solder is flatter, so the
 real distance is smaller. If you know it, change the height in the bump file.
 
+If the metal sticks out of the die, as on a circuit board, the bump ends on that metal.
+
 ## 8. Several dies
 
 Add each die to the `.chiplet` file, and give each one its own `--attach` and `--boundary-layer`.
@@ -191,9 +207,17 @@ copies and moves their GDS layers:
 
 Names that only one part uses stay as they are.
 
-**One limit:** dies can use different bump types only if these have different GDS layers. IHP's
-`cupillar_opt1`, `opt2` and `opt3` have different heights but the same GDS layers, so use only one
-of them in an assembly. Otherwise the simulator stops with an error.
+### The bumps of each die
+
+In the layout, the bumps of all dies are on the same GDS layers, 500 and 501. These are IHP's numbers,
+and IHP's KiCad plugin uses them, too.
+
+In the model, each die has bumps of its own, so every die can have another bump type. The tool tells
+them apart by the underfill outlines: the bumps of `die1` are the shapes inside the underfill outline
+of `die1`.
+
+This is why the stackup preview shows other numbers for the bumps, such as `die1_CuPillar (1500)`.
+Don't draw anything on these.
 
 ## 9. Change a thickness
 
@@ -232,13 +256,13 @@ The file we ship does not have these values, because we have no reliable source 
 |---|---|
 | `uses technology "X", which has no --stackup mapping` | Add `--stackup X=file.xml`. |
 | `has no --attach mapping` | Add `--attach die1=...` with a dielectric of the interposer. |
-| `has no --boundary-layer mapping` | Add `--boundary-layer die1=900`, or another free GDS layer. |
+| `has no --boundary-layer mapping` | Add `--boundary-layer die1=900`, or another GDS layer that no stackup uses. |
 | `Material "X" ... has no entry` | Add this material to the bump materials file. |
 | `dimensions.thickness ... but its stackup ... is ... thick` (warning) | The `.chiplet` file and your stackup disagree. Find out which one is right. |
-| `Dielectrics ... overlap` from gds2palace | Usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. |
+| `Dielectrics ... overlap` from gds2palace | Set the oversize to 0, see [Simulate](#5-simulate). Otherwise, usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. |
 | A metal is missing in the model | Its GDS layer in the layout is not the one in `combined.xml`. |
-| Bumps are missing in the model | Add datatype 35, see [Simulate](#5-simulate). |
-| `touches another conductor layer` from gds2palace | Two bump types share their GDS layers, see [Several dies](#8-several-dies). |
+| A die fills the whole model | Its stackup names no outline layer. Add `--outline-layer die1=39` with the layer of its outline. |
+| Bumps are missing in the model | Add datatype 35, see [Simulate](#5-simulate). Or they are not inside the underfill outline of their die. |
 
 All other messages are in the [reference](REFERENCE.md#error-messages).
 

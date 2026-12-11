@@ -80,7 +80,7 @@ or in addition to, the one value.
 | `methods.<connection_id>.connection_stack.layers[].name` | Looked up in `layer_registry` for a GDS layer number. |
 | `methods.<connection_id>.connection_stack.layers[].material` | The via Layer's `Material=`. This is only a name. The matching electrical properties are looked up in `connection_materials.json`, never in a `--stackup` XML - see below. |
 | `methods.<connection_id>.connection_stack.layers[].height` | Each via layer's own z-extent, stacked from the interposer's top metal. The sum places the die's body per the `.chiplet` z-mounting rule (`coord_frame_contract.md` section 3.1); the bridging Dielectric is that sum minus the interposer's dielectric above its top metal. |
-| `layer_registry.<name>.gds_layer` | The via Layer's `Layer=` (GDS layer number). |
+| `layer_registry.<name>.gds_layer` | The GDS layer of the bumps in the layout: an operand of the via Layer's `DerivedLayer`. See [The bumps of each die](HOW_IT_WORKS.md#the-bumps-of-each-die). |
 
 | `connection_materials.json` field | Used for |
 |---|---|

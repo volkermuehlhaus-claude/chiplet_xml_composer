@@ -62,12 +62,13 @@ The stackup preview of setupEM shows one die at a time, and an overview of both:
 
 <img src="../../doc/images/layer_numbers.svg" alt="Layout with GDS layer numbers" width="850">
 
-The bumps of both dies are on the same GDS layers, 500 and 501, because they are the same type.
+The bumps of both dies are on the same GDS layers, 500 and 501. The tool tells them apart by the
+underfill outlines, see [The bumps of each die](../../doc/USAGE.md#the-bumps-of-each-die).
 
 ## Simulate
 
 Load [`layout.gds`](layout.gds) and `combined.xml` in setupEM, with **Read this datatype
-(purpose)** set to `0, 35`, and add two ports:
+(purpose)** set to `0, 35` and **Dielectric stackup: oversize by** set to `0`, and add two ports:
 
 | Port | GDS layer | Target layer | Direction |
 |---|---|---|---|

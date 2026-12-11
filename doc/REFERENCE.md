@@ -2,10 +2,19 @@
 
 All options, error messages and the Python API. New here? Start with the [user guide](USAGE.md).
 
+- [Window](#window)
 - [Command line](#command-line)
 - [Error messages](#error-messages)
 - [Variables and thickness check](#variables-and-thickness-check)
 - [Python API](#python-api)
+
+## Window
+
+```
+chiplet_xml_composer_gui [FILE.chiplet]
+```
+
+See [The window](GUI.md). It needs PySide6 and setupEM: `pip install -e ".[gui]"`.
 
 ## Command line
 
@@ -15,6 +24,7 @@ chiplet_xml_composer --chiplet-file FILE --stackup TECH=PATH [--stackup TECH=PAT
                       [--interconnect-methods FILE]
                       [--connection-materials FILE]
                       [--boundary-layer COMPONENT_ID=GDSLAYER ...]
+                      [--outline-layer COMPONENT_ID=GDSLAYER ...]
                       [--bondline-material NAME]
                       [--variable COMPONENT_ID:NAME=VALUE ...]
                       -o OUTPUT.xml
@@ -27,7 +37,8 @@ chiplet_xml_composer --chiplet-file FILE --stackup TECH=PATH [--stackup TECH=PAT
 | `--attach` | one per die | `DIE=DIELECTRIC`: the dielectric of the interposer that the die goes on, e.g. `die1=Passive`. |
 | `--interconnect-methods` | if a die has a `connection` | The bump types: heights and GDS layers. |
 | `--connection-materials` | if a die is on bumps | The materials of bumps and underfill. Format: [connection_materials.json](CHIPLET_FORMAT.md#what-connection_materialsjson-actually-is). |
-| `--boundary-layer` | one per die on bumps | `DIE=GDSLAYER`: the GDS layer with the outline of the underfill. |
+| `--boundary-layer` | one per die on bumps | `DIE=GDSLAYER`: the GDS layer with the outline of the underfill. Use a number that no stackup uses. The die's bumps must be inside this outline. |
+| `--outline-layer` | no | `PART=GDSLAYER`: the GDS layer of the chip outline in this part's own layout, e.g. `die1=39`. Used for dielectrics that name no outline (`Boundary`) in the stackup. A die's number is shifted like its other layers: 39 becomes 1039. |
 | `--bondline-material` | no | Name of the underfill material. Default: `Underfill`. |
 | `--variable` | no | `PART:NAME=VALUE`, e.g. `die1:total_thickness=150`: changes a variable in the stackup of this die or of the interposer. See [below](#variables-and-thickness-check). |
 | `-o`, `--output` | always | The combined stackup XML to write. |
@@ -141,6 +152,7 @@ try:
         boundary_layer_map={"die1": 900},                        # only for dies with a bondline
         bondline_material="Underfill",                            # optional, this is the default
         variable_overrides={"die1": {"total_thickness": 150}},   # optional, per component
+        outline_layers={"die1": 39},                              # optional, GDS layer of the chip outline
         warnings=found,                                           # optional list for warnings
     )
 except ComposeError as e:

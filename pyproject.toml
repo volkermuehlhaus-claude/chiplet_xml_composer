@@ -21,8 +21,12 @@ dependencies = [
 Homepage = "https://github.com/volkermuehlhaus-claude/chiplet_xml_composer"
 Repository = "https://github.com/volkermuehlhaus-claude/chiplet_xml_composer"
 
+[project.optional-dependencies]
+gui = ["PySide6", "setupEM>=0.23.0", "gdstk", "gds_prepare_for_EM>=1.10.0"]
+
 [project.scripts]
 chiplet_xml_composer = "chiplet_xml_composer.composer:main"
+chiplet_xml_composer_gui = "chiplet_xml_composer.gui:main"
 
 [tool.setuptools.dynamic]
 version = {attr = "chiplet_xml_composer.__version__"}
@@ -30,3 +34,6 @@ version = {attr = "chiplet_xml_composer.__version__"}
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["chiplet_xml_composer*"]
+
+[tool.setuptools.package-data]
+chiplet_xml_composer = ["data/*.json"]

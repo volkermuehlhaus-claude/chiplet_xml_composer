@@ -78,6 +78,7 @@ decision procedure.
 --interconnect-methods <path>                  (zero or one; required iff any connection: is used)
 --connection-materials <path>                  (zero or one; required iff some connection_stack resolves nonzero)
 --boundary-layer <component_id>=<gds_layer>    (one per die whose connection_stack has nonzero height)
+--outline-layer <component_id>=<gds_layer>     (zero or more; for parts whose stackup XML has no Boundary)
 --bondline-material <name>                     (zero or one; default "Underfill")
 --variable <component_id>:<name>=<number>      (zero or more; one per overridden Variable)
 -o <path>                                       (exactly one)
@@ -263,7 +264,7 @@ for each die component (in .chiplet components[] order):
         # new_zmin = 2*pivot - old_zmax ; new_zmax = 2*pivot - old_zmin, for every
         # dielectric AND every metal; thickness is invariant under this transform
 
-    renamer.start_chiplet(chip_root)                        # computes + reserves gds_offset
+    renamer.start_chiplet(chip_root, its outline layer)     # computes + reserves gds_offset
     current_ref, current_edge = attach_map[die.id], "Top"
 
     if die.connection:
@@ -289,7 +290,8 @@ for each die component (in .chiplet components[] order):
             metal_offset_in_die = chip_bottom_metal.zmin - min(dielectrics.dielectrics, key=zmin).zmin
             if total_height - gap_below_attach <= 0: raise ComposeError     # die inside interposer
             bondline = new Dielectric(Reference=current_ref, ReferenceEdge="Top",
-                                       Thickness=total_height - gap_below_attach,
+                                       Thickness=total_height - gap_below_attach
+                                                 + max(0, -metal_offset_in_die),   # pad sticks out of the body
                                        Boundary=boundary, Material=bondline_material)
 
             offset = -gap_below_attach                       # relative to the bondline's Bottom
@@ -297,9 +299,13 @@ for each die component (in .chiplet components[] order):
                 ensure_connection_material(layer.material)   # see below
                 zmin = offset
                 offset += layer.height
-                zmax = offset + (metal_offset_in_die if i == len(stack) - 1 else 0)
-                new Layer(Type="VIA", Material=layer.material, Layer=layer.gds_layer,
+                zmax = offset + (max(0, metal_offset_in_die) if i == len(stack) - 1 else 0)
+                new Layer(Type="VIA", Material=layer.material,
+                          Layer=n, with n = first free number of layer.gds_layer + gds_offset (at least 1000), + 1000, ...,
                           Reference=bondline, ReferenceEdge="Bottom", Zmin=zmin, Zmax=zmax)
+                new DerivedLayer(Layer=n, Operation="AND", Operands=[layer.gds_layer, boundary])
+                # = the polygons on the bump layer inside this die's underfill outline; once per
+                # gds_layer. Layouts draw bumps on layer.gds_layer, never on n.
             current_ref, current_edge = bondline, "Top"
 
     chip_variables = resolved <Variables> of chip_root   # never copied to base_root
