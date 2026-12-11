@@ -97,7 +97,7 @@ on the interposer, one on the chip.
 2. Look at the list of layers: they have names, and you see only what you need: the top metals, the bumps, and your
    rectangle. If you see a long list of SG13G2 layers instead, choose **File > Load Layer Properties** and open the
    `.lyp` file from step 5.
-3. In the EM panel, choose the stackup: the `.xml` file from step 5.
+3. In the EM panel, choose the stackup: the `.xml` file from step 5, with the same name as the layout.
 4. Press **EM Port**. Hold **Shift** and click into the gap where the picture shows **port 1**. The
    dialog shows **Target layer** `TopMetal2`, the metal of the interposer. Press OK.
 5. Do the same for **port 2**. Its target layer is `TopMetal2_3`, the metal of U1.
@@ -113,10 +113,7 @@ Now press **Export for EM...**. Your rectangle is already the region to export.
 
 ## Step 7: Simulate
 
-setupEM opens with your model. Two things to do before you start:
-
-1. Set **Dielectric stackup: oversize by** to `0`, so that the chip keeps its real size.
-2. Set your frequency range.
+setupEM opens with your model. Set your frequency range, and you are ready to start.
 
 What you simulate now is the model at the top of this page. Its S-parameters tell you how well the
 three pillars carry your signal.
@@ -131,7 +128,7 @@ You want to skip some steps? The folder [`finished`](finished/) has what you get
 | Start at | With |
 |---|---|
 | Step 6, in KLayout | [`assembly.gds`](finished/assembly.gds), [`assembly.xml`](finished/assembly.xml) and [`assembly.lyp`](finished/assembly.lyp) |
-| Step 7, in setupEM | [`assembly_em.simcfg`](finished/assembly_em.simcfg), with the ports, and with the oversize set to 0 |
+| Step 7, in setupEM | [`assembly_em.simcfg`](finished/assembly_em.simcfg), with the ports |
 
 ## Data source
 

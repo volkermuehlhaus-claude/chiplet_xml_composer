@@ -88,9 +88,11 @@ the simulation. [Example 04](../examples/04_from_kicad/) shows it step by step, 
    the names and colors of its layers for KLayout (`.lyp`). The stackup has only the dies that are in the layout.
 4. **Add the ports.** Use [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) in KLayout: your
    rectangle is already its export region. KLayout shows the layers with their names, and only the metals where
-   ports belong. If it does not, choose **File > Load Layer Properties** and open the `.lyp` file. Or draw them yourself and use setupEM.
-5. **In setupEM, set "Dielectric stackup: oversize by" to 0.** Otherwise every die becomes larger than it is, see
-   [Simulate](USAGE.md#5-simulate).
+   ports belong. If it does not, choose **File > Load Layer Properties** and open the `.lyp` file. Or draw them yourself
+   and use setupEM.
+
+Use the `.xml` file that has the same name as the layout. **File > Save stackup** saves the stackup of the complete
+assembly: you do not need it here.
 
 The saved layout is ready for the simulation: dies placed and mirrored, each on its own GDS layers, outlines added, and
 all layers left out that the stackup does not use. Everything is on datatype 0.

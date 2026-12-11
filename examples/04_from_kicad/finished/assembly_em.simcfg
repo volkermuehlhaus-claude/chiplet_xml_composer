@@ -9,7 +9,8 @@
         "GdsFile": "assembly_em.gds",
         "SubstrateFile": "assembly.xml",
         "cellname": "ASSEMBLY",
-        "margin": 0
+        "margin": 0,
+        "air_around": 200
     },
     "ports": [
         {

@@ -68,7 +68,7 @@ underfill outlines, see [The bumps of each die](../../doc/USAGE.md#the-bumps-of-
 ## Simulate
 
 Load [`layout.gds`](layout.gds) and `combined.xml` in setupEM, with **Read this datatype
-(purpose)** set to `0, 35` and **Dielectric stackup: oversize by** set to `0`, and add two ports:
+(purpose)** set to `0, 35`, and add two ports:
 
 | Port | GDS layer | Target layer | Direction |
 |---|---|---|---|

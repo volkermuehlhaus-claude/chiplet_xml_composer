@@ -161,10 +161,11 @@ The combined stackup is used like any other. In setupEM, on the **Input Files** 
 2. Set **Read this datatype (purpose)** to `0, 35`. The bumps are on datatype 35. (In a layout saved
    from the window, everything is on datatype 0: leave it at `0`.)
 
-Then, where you set up the mesh, set **Dielectric stackup: oversize by** to `0`. setupEM adds this
-distance around every dielectric, so it also makes each die larger than it is. If two dies then
-touch, you get `Dielectrics ... overlap`. For space around the model, use **Air layer thickness around
-stackup**.
+Each die gets exactly the size of its outline in the layout. The setting **Dielectric stackup: oversize
+by** does not change that. For space around the model, use **Air layer thickness around stackup**.
+
+> With gds2palace 0.14.0 or older, set **Dielectric stackup: oversize by** to `0`. These versions add
+> this distance around every die. The dies become too large, and you may get `Dielectrics ... overlap`.
 
 Set up ports and mesh as usual. The port target layers are the new names, for example
 `TopMetal2_2` for the top metal of the first die.
@@ -259,7 +260,7 @@ The file we ship does not have these values, because we have no reliable source 
 | `has no --boundary-layer mapping` | Add `--boundary-layer die1=900`, or another GDS layer that no stackup uses. |
 | `Material "X" ... has no entry` | Add this material to the bump materials file. |
 | `dimensions.thickness ... but its stackup ... is ... thick` (warning) | The `.chiplet` file and your stackup disagree. Find out which one is right. |
-| `Dielectrics ... overlap` from gds2palace | Set the oversize to 0, see [Simulate](#5-simulate). Otherwise, usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. |
+| `Dielectrics ... overlap` from gds2palace | Usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. With gds2palace 0.14.0 or older, it can also be the oversize, see [Simulate](#5-simulate), or a die in the stackup that is not in the layout. |
 | A metal is missing in the model | Its GDS layer in the layout is not the one in `combined.xml`. |
 | A die fills the whole model | Its stackup names no outline layer. Add `--outline-layer die1=39` with the layer of its outline. |
 | Bumps are missing in the model | Add datatype 35, see [Simulate](#5-simulate). Or they are not inside the underfill outline of their die. |

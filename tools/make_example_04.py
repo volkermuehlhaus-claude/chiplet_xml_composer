@@ -186,11 +186,12 @@ def main ():
     out = os.path.join(DONE, "assembly_em.gds")
     em("export", gds=ports, out=out)
     klayout_picture(ports, layout.layers_path(gds), os.path.join(IMAGES, "6_ports.png"))
-  # the settings for setupEM: files from the same folder, and the dies in their real size
+  # the settings for setupEM: files from the same folder. margin: gds2palace 0.14.0 and older would make the dies larger;
+  # without air_around, setupEM would take the margin for it
   path = os.path.join(DONE, "assembly_em.simcfg")
   with open(path) as f:
     settings = json.load(f)
-  settings["saved_values"].update(GdsFile="assembly_em.gds", SubstrateFile="assembly.xml", margin=0)
+  settings["saved_values"].update(GdsFile="assembly_em.gds", SubstrateFile="assembly.xml", margin=0, air_around=200)
   with open(path, "w") as f:
     json.dump(settings, f, indent=4)
   os.remove(os.path.join(DONE, "assembly_em_portmap.json"))      # only for Create Circuit, has absolute paths

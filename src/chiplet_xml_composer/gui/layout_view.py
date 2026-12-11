@@ -325,10 +325,6 @@ class SaveLayoutDialog (QDialog):
     text.setWordWrap(True)
     text.setStyleSheet("color: #6b7785; margin-left: 20px;")
     box.addWidget(text)
-    text = QLabel("In setupEM, set <b>Dielectric stackup: oversize by</b> to <b>0</b>. Otherwise every die becomes "
-                  "larger than it is.")
-    text.setWordWrap(True)
-    box.addWidget(text)
     buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
     buttons.button(QDialogButtonBox.Save).setText("Save as...")
     buttons.accepted.connect(self.accept)
