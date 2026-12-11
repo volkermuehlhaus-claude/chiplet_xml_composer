@@ -16,6 +16,8 @@
 ########################################################################
 # The Layout tab: the assembly from above, where the area to simulate is marked with the mouse.
 
+import os
+
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 from PySide6.QtWidgets import (
@@ -222,7 +224,7 @@ class LayoutPanel (QWidget):
     self.everything = QPushButton("Use everything")
     self.everything.setToolTip("Remove the marked area")
     self.everything.clicked.connect(lambda: self.window.set_layout_area(None))
-    self.save = QPushButton("Save layout...")
+    self.save = QPushButton("Save layout and stackup...")
     self.save.clicked.connect(lambda: self.window.save_layout())
     row.addWidget(self.hint, 1)
     row.addWidget(self.everything)
@@ -309,12 +311,16 @@ class SaveLayoutDialog (QDialog):
 
   def __init__ (self, parent, area):
     super().__init__(parent)
-    self.setWindowTitle("Save the layout")
+    self.setWindowTitle("Save layout and stackup")
     self.setMinimumWidth(440)
     box = QVBoxLayout(self)
     text = QLabel((f"This saves the marked area, <b>{area_text(area)}</b>, " if area else
-                   "This saves <b>everything</b> (to save only a part, drag a rectangle in the Layout tab), ")
-                  + "and next to it the stackup that belongs to it.")
+                   "This saves <b>everything</b> (to save only a part, drag a rectangle in the Layout tab) ")
+                  + "as three files that belong together:"
+                  "<table cellspacing=4>"
+                  "<tr><td><b>.gds</b>&nbsp;</td><td>the layout</td></tr>"
+                  "<tr><td><b>.xml</b>&nbsp;</td><td>the stackup for this layout</td></tr>"
+                  "<tr><td><b>.lyp</b>&nbsp;</td><td>the layer names, for KLayout</td></tr></table>")
     text.setWordWrap(True)
     box.addWidget(text)
     self.simplify = QCheckBox("Simplify the shapes for the simulation")
@@ -327,6 +333,37 @@ class SaveLayoutDialog (QDialog):
     box.addWidget(text)
     buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
     buttons.button(QDialogButtonBox.Save).setText("Save as...")
+    buttons.accepted.connect(self.accept)
+    buttons.rejected.connect(self.reject)
+    box.addWidget(buttons)
+
+
+PLUGIN = "https://github.com/VolkerMuehlhaus/klayout_em_export"
+
+
+class NextStepDialog (QDialog):
+  """After saving: what to do next"""
+
+  def __init__ (self, parent, path):
+    super().__init__(parent)
+    self.setWindowTitle("Saved")
+    self.setMinimumWidth(460)
+    box = QVBoxLayout(self)
+    text = QLabel("<b>Next: add the ports, in KLayout</b>"
+                  "<ol><li>Press <b>EM Port</b>, and place a port at each end of your connection.</li>"
+                  "<li>Press <b>Export for EM</b>. Then setupEM opens with your model, ready to simulate.</li></ol>")
+    text.setWordWrap(True)
+    box.addWidget(text)
+    folder, name = os.path.split(os.path.abspath(path))
+    text = QLabel(f'This needs the KLayout plug-in <a href="{PLUGIN}">klayout_em_export</a>.<br>'
+                  f"Your layout: {name} in {folder}")
+    text.setWordWrap(True)
+    text.setOpenExternalLinks(True)
+    text.setStyleSheet("color: #6b7785;")
+    box.addWidget(text)
+    buttons = QDialogButtonBox()
+    buttons.addButton("Open in KLayout", QDialogButtonBox.AcceptRole).setDefault(True)
+    buttons.addButton("Close", QDialogButtonBox.RejectRole)
     buttons.accepted.connect(self.accept)
     buttons.rejected.connect(self.reject)
     box.addWidget(buttons)

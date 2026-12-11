@@ -592,7 +592,7 @@ class ProblemBar (QFrame):
     self.label = QLabel()
     self.label.setWordWrap(True)
     self.fix = QPushButton()
-    self.fix.clicked.connect(lambda: self.on_fix(self.problems[self.index]))
+    self.fix.clicked.connect(self._fix)
     self.next = QPushButton()
     self.next.setToolTip("Show the next one")
     self.next.clicked.connect(self._next)
@@ -600,13 +600,19 @@ class ProblemBar (QFrame):
     row.addWidget(self.fix)
     row.addWidget(self.next)
 
-  def show_problems (self, problems, ready):
-    """errors first. ready: what to do next if there are none"""
-    self.ready = ready
+  def show_problems (self, problems, ready, action=None):
+    """errors first. ready: what to do next if there are none. action: (text, function) of a button for that, or None"""
+    self.ready, self.action = ready, action
     old = self.problems[self.index] if self.problems else None
     self.problems = sorted(problems, key=lambda p: not p.error)
     self.index = self.problems.index(old) if old in self.problems else 0
     self._show()
+
+  def _fix (self):
+    if self.problems:
+      self.on_fix(self.problems[self.index])
+    else:
+      self.action[1]()
 
   def _next (self):
     self.index = (self.index + 1) % len(self.problems)
@@ -629,7 +635,7 @@ class ProblemBar (QFrame):
     self.setStyleSheet(f"#problems {{ background: {background}; border-top: 2px solid {line}; }}"
                        f" #problems QLabel {{ color: #1f2933; font-size: 13px; }}")
     self.label.setText(text)
-    label = self.problems[self.index].fix_label() if self.problems else ""
+    label = self.problems[self.index].fix_label() if self.problems else self.action[0] if self.action else ""
     self.fix.setText(label)
     self.fix.setVisible(bool(label))
     self.next.setText(f"{self.index + 1} of {len(self.problems)}  ▶")

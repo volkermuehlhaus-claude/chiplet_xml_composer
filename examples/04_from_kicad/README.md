@@ -72,9 +72,9 @@ connection. **Drag a rectangle around them.** About 260 × 110 µm is right, it 
 
 <img src="images/4_area.png" alt="A rectangle around the three bumps at the top of U1" width="750">
 
-## Step 5: Save the layout
+## Step 5: Save layout and stackup
 
-Choose **File > Save layout**, and leave **Simplify the shapes** on.
+Choose **File > Save layout and stackup**, and leave **Simplify the shapes** on.
 
 <img src="images/5_save.png" alt="The dialog for saving the layout" width="400">
 
@@ -88,16 +88,20 @@ After a few seconds, you have three files that belong together:
 
 U2 is in none of them: your rectangle does not reach it.
 
+The window then tells you how to go on:
+
+<img src="images/5_next.png" alt="After saving: next, add the ports in KLayout" width="430">
+
 ## Step 6: Add the ports
 
 We want to know what happens between the interposer and the chip. So we need a port at each end: one
 on the interposer, one on the chip.
 
-1. Open the layout in KLayout. Press **F2** to see all of it.
+1. Click **Open in KLayout**. Press **F2** there to see all of the layout.
 2. Look at the list of layers: they have names, and you see only what you need: the top metals, the bumps, and your
    rectangle. If you see a long list of SG13G2 layers instead, choose **File > Load Layer Properties** and open the
    `.lyp` file from step 5.
-3. In the EM panel, choose the stackup: the `.xml` file from step 5, with the same name as the layout.
+3. Look at the EM panel: its stackup is the `.xml` file from step 5. If it is another one, choose that file there.
 4. Press **EM Port**. Hold **Shift** and click into the gap where the picture shows **port 1**. The
    dialog shows **Target layer** `TopMetal2`, the metal of the interposer. Press OK.
 5. Do the same for **port 2**. Its target layer is `TopMetal2_3`, the metal of U1.

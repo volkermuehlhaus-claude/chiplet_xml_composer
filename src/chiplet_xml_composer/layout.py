@@ -42,6 +42,7 @@ from .sketch import connection_chain
 
 BOARD_OUTLINE = (235, 0)      # prBoundary: where IHP's KiCad tools draw the outline of the interposer
 REGION = (800, 0)             # klayout_em_export: a box on this layer is the area to export
+PORT_LAYERS = range(201, 300)  # klayout_em_export: ports
 MARGIN = 20                   # saved around the marked area: metal must cross its edge to be found there
 VIA_MERGE = 2                 # µm, the default of gds_prepare_for_EM
 TOP_CELL = "ASSEMBLY"
@@ -504,6 +505,29 @@ def stackup_for (result, parts):
 def layers_path (path):
   """The file with the names and colors of the layers of a layout file, for KLayout"""
   return os.path.splitext(path)[0] + ".lyp"
+
+
+def has_ports (path):
+  """True if ports were added to a layout file since it was saved here"""
+  try:
+    ours = {node.text.split("@")[0] for node in ET.parse(layers_path(path)).iter("source")}
+  except (OSError, ET.ParseError):
+    ours = set()
+  try:
+    drawn = gdstk.gds_info(path)["layers_and_datatypes"]
+  except (OSError, RuntimeError):
+    return False
+  return any(layer in PORT_LAYERS and f"{layer}/{datatype}" not in ours for layer, datatype in drawn)
+
+
+def exported_model (path):
+  """The setupEM file that klayout_em_export made from a layout file, with the ports. "" if there is none, or if
+  it is older than the layout's stackup."""
+  model = os.path.splitext(path)[0] + "_em.simcfg"
+  try:
+    return model if os.path.getmtime(model) >= os.path.getmtime(stackup_path(path)) else ""
+  except OSError:
+    return ""
 
 
 def _save_layer_names (assembly, result, chips, used, path):

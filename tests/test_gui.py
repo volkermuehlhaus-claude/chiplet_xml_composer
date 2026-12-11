@@ -2,6 +2,7 @@
 
 import os
 
+import gdstk
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -10,11 +11,12 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QSettings, Qt, QUrl              # noqa: E402
 from PySide6.QtGui import QDropEvent, QWheelEvent                                    # noqa: E402
 from PySide6.QtTest import QTest                                                     # noqa: E402
-from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox                  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox          # noqa: E402
 
 from chiplet_xml_composer.assembly import Assembly                                     # noqa: E402
-from chiplet_xml_composer.gui import main_window                                     # noqa: E402
-from chiplet_xml_composer.gui.layout_view import SaveLayoutDialog                    # noqa: E402
+from chiplet_xml_composer import layout                                              # noqa: E402
+from chiplet_xml_composer.gui import klayout, main_window                            # noqa: E402
+from chiplet_xml_composer.gui.layout_view import NextStepDialog, SaveLayoutDialog    # noqa: E402
 from chiplet_xml_composer.gui.panels import MaterialDialog                           # noqa: E402
 from test_assembly import KICAD, board, kicad, read                                         # noqa: E402
 from test_composer import DIE, EX, INTERPOSER                                        # noqa: E402
@@ -148,7 +150,7 @@ def test_tabs(window):
 def test_menus(window):
     w = window
     actions = {a.text().replace("&", ""): a for menu in (w.file_menu, w.edit_menu) for a in menu.actions()}
-    for name in ("New", "Open...", "Open recent", "Save", "Save as...", "Save combined stackup...", "Exit", "Undo"):
+    for name in ("New", "Open...", "Open recent", "Save", "Save as...", "Save stackup only...", "Save layout and stackup...", "Exit", "Undo"):
         assert name in actions
     keys = [a.shortcut().toString() for a in actions.values() if not a.shortcut().isEmpty()]
     assert len(keys) == len(set(keys))
@@ -367,6 +369,9 @@ def test_layout(window, monkeypatch, tmp_path):
     w.set_layout_area((1200.0, -1900.0, 1500.0, -1500.0))
 
     out = os.path.join(str(tmp_path), "out.gds")
+    shown = []
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: shown.append(
+        " ".join(label.text() for label in self.findChildren(QLabel))) or 0)
     monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: 0)
     assert w.save_layout() == ""
     monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: 1)
@@ -377,10 +382,67 @@ def test_layout(window, monkeypatch, tmp_path):
     stackup = os.path.join(str(tmp_path), "out.xml")
     assert os.path.isfile(out) and os.path.isfile(stackup) and w.saved_layout == out and not w.errors
     p.save.click()                                       # again: no question
-    started = []
-    monkeypatch.setattr(main_window.QProcess, "startDetached", lambda program, args: started.append(args))
+    assert len(shown) == 2 and "out.gds" in shown[-1] and w.current_layout() == out
+
+    # on to KLayout
+    started, chosen = [], []
+    w.start = lambda program, args: bool(started.append([program] + args)) or True
+    w.choose = lambda text, choices: chosen.append(text) or choices[0]
+    monkeypatch.setattr(klayout, "find", lambda chosen: "klayout")
+    assert w.problems.fix.text() == "Open in KLayout"
+    w.problems.fix.click()
+    w.klayout_action.trigger()
+    w.open_in_setupem()                                  # there are no ports
+    assert started == [["klayout", "-e", out]] * 3 and "no ports" in chosen.pop()
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: 1)
+    p.save.click()
+    assert started.pop() == ["klayout", "-e", out]
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: 0)
+    w.start = lambda program, args: False
+    w.open_in_klayout()
+    assert "could not be started" in w.errors.pop()
+    monkeypatch.setattr(klayout, "find", lambda chosen: chosen)
+    answer(monkeypatch, "getOpenFileName", "")           # KLayout was not found, and the user does not know
+    w.open_in_klayout()
+    answer(monkeypatch, "getOpenFileName", "my_klayout")
+    w.start = lambda program, args: bool(started.append([program] + args)) or True
+    w.open_in_klayout()
+    answer(monkeypatch, "getOpenFileName", "")           # asks only once
+    w.open_in_klayout()
+    assert started[-2:] == [["my_klayout", "-e", out]] * 2 and not w.errors
+
+    # on to setupEM
+    w.choose = lambda text, choices: ""
+    started.clear()
     w.open_in_setupem()
-    assert started.pop()[2:] == ["-xmlfile", stackup, "-gdsfile", out]
+    assert not started
+    w.choose = lambda text, choices: choices[1]
+    w.open_in_setupem()
+    assert started.pop()[3:] == ["-xmlfile", stackup, "-gdsfile", out]
+    model = os.path.join(str(tmp_path), "out_em.simcfg")
+    open(model, "w").close()
+    w.open_in_setupem()
+    assert started.pop()[3:] == ["-simcfg", model]       # with the ports
+    os.utime(model, (1, 1))
+    w.open_in_setupem()                                  # from an older layout
+    assert "-simcfg" not in started.pop()
+
+    # ports in the layout are not replaced without asking
+    library = gdstk.read_gds(out)
+    library.top_level()[0].add(gdstk.rectangle((0, 0), (1, 1), layer=201))
+    library.write_gds(out)
+    asked = []
+    w.ask = lambda *args: asked.append(args[0]) or QMessageBox.No
+    assert w.save_layout() == "" and "ports" in asked.pop() and layout.has_ports(out)
+
+    # the assembly has changed
+    w.set_layout_area((1200.0, -1900.0, 1500.0, -1501.0))
+    assert not w.current_layout() and w.problems.fix.isHidden()
+    w.choose = lambda text, choices: chosen.append(text) or choices[0]
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: shown.append("save"))
+    w.open_in_setupem()
+    assert "Save the layout first" in chosen.pop() and shown.pop() == "save"
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: 1)
     w.saved_layout = ""
     w.ask = lambda *args: QMessageBox.No                 # the stackup is there already, from somewhere else
     assert w.save_layout() == ""

@@ -51,7 +51,7 @@ view.save_image(%r, %d, %d)
 
 
 def window_pictures ():
-  from chiplet_xml_composer.gui.layout_view import SaveLayoutDialog
+  from chiplet_xml_composer.gui.layout_view import NextStepDialog, SaveLayoutDialog
   from chiplet_xml_composer.gui.main_window import MainWindow
   app = QApplication.instance() or QApplication([])
   app.styleHints().setColorScheme(Qt.ColorScheme.Light)
@@ -83,11 +83,12 @@ def window_pictures ():
   x1, y1, x2, y2 = AREA
   window.layout_panel.picture.fitInView(QRectF(QPointF(x1 - 250, y1 - 250), QPointF(x2 + 250, y2 + 250)), Qt.KeepAspectRatio)
   shot("4_area.png")
-  dialog = SaveLayoutDialog(window, AREA)
-  dialog.setAttribute(Qt.WA_DontShowOnScreen)
-  dialog.show()
-  shot("5_save.png", dialog)
-  dialog.close()
+  for dialog, name in ((SaveLayoutDialog(window, AREA), "5_save.png"),
+                       (NextStepDialog(window, "C:/my_chips/two_die_interposer_layout.gds"), "5_next.png")):
+    dialog.setAttribute(Qt.WA_DontShowOnScreen)
+    dialog.show()
+    shot(name, dialog)
+    dialog.close()
   return window.assembly, window.result
 
 

@@ -41,7 +41,7 @@ The drawing at the lower right shows one bump enlarged, with layer names, GDS la
 
 ### 3. Save the result
 
-When the bottom line is green, choose **File > Save combined stackup**. **File > Open in setupEM** saves it and opens it
+When the bottom line is green, choose **File > Save stackup only**. **File > Open in setupEM** saves it and opens it
 there.
 
 The **Stackup** tab shows the combined stackup first, as setupEM will show it.
@@ -53,7 +53,7 @@ The dies get new GDS layers, so that the simulator can tell them apart. The **GD
 <img src="images/gui_gds_layers.png" alt="Table of the GDS layers of each part" width="700">
 
 How to use them: [Prepare the layout](USAGE.md#4-prepare-the-layout). If your assembly comes from KiCad, the window
-[makes the layout for you](#save-the-layout).
+[makes the layout for you](#save-layout-and-stackup).
 
 ## Save your assembly
 
@@ -73,7 +73,7 @@ Open it, or drop it on the window. Dies, mounting and bumps are read from it. Yo
 
 A `.chiplet` file that you make in the window has no die positions. You cannot use it to place dies in KiCad.
 
-### Save the layout
+### Save layout and stackup
 
 KiCad's file says where the dies are, and which GDS file each of them has. From these, the window makes the layout for
 the simulation. [Example 04](../examples/04_from_kicad/) shows it step by step, with files to try it.
@@ -84,15 +84,20 @@ the simulation. [Example 04](../examples/04_from_kicad/) shows it step by step, 
 
    Bumps that miss their pad are red. Below the picture, you read what is wrong.
 2. **Drag a rectangle** around the part you want to simulate. Without one, the complete chips are saved.
-3. **Choose File > Save layout.** This saves three files that belong together: the layout (`.gds`), its stackup (`.xml`), and
+3. **Choose File > Save layout and stackup.** This saves three files that belong together: the layout (`.gds`), its stackup (`.xml`), and
    the names and colors of its layers for KLayout (`.lyp`). The stackup has only the dies that are in the layout.
-4. **Add the ports.** Use [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) in KLayout: your
-   rectangle is already its export region. KLayout shows the layers with their names, and only the metals where
-   ports belong. If it does not, choose **File > Load Layer Properties** and open the `.lyp` file. Or draw them yourself
-   and use setupEM.
+4. **Click Open in KLayout, and add the ports there.** The window offers this after saving. Place a port with
+   **EM Port** at each end of your connection.
+5. **Press Export for EM in KLayout.** setupEM opens with your model and its ports.
 
-Use the `.xml` file that has the same name as the layout. **File > Save stackup** saves the stackup of the complete
-assembly: you do not need it here.
+For steps 4 and 5, KLayout needs the plug-in
+[klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export). Everything is prepared for it: your rectangle
+is the export region, the stackup is chosen, the layers have names, and only the metals where ports belong are shown.
+With an older version of the plug-in, choose the stackup yourself: the `.xml` file that has the same name as the layout.
+If the layers have no names, choose **File > Load Layer Properties** and open the `.lyp` file.
+
+**File > Open in setupEM** needs the ports, too. Without them, it sends you to KLayout first. **File > Save stackup
+only** saves the stackup of the complete assembly: you do not need it here.
 
 The saved layout is ready for the simulation: dies placed and mirrored, each on its own GDS layers, outlines added, and
 all layers left out that the stackup does not use. Everything is on datatype 0.

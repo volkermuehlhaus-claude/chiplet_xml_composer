@@ -28,7 +28,8 @@ from PySide6.QtWidgets import (
 
 from .. import layout, sketch
 from ..assembly import Assembly, AssemblyError, save_stackup, shipped_stackups
-from .layout_view import LayoutPanel, SaveLayoutDialog
+from . import klayout
+from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog
 from .panels import GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
 from .scene_view import ADD, SceneView
 
@@ -150,8 +151,9 @@ class MainWindow (QMainWindow):
     add(file, "&Save", self.save, QKeySequence.Save)
     add(file, "Save &as...", self.save_as, "Ctrl+Shift+S")
     file.addSeparator()
-    self.stackup_action = add(file, "Save combined s&tackup...", self.save_stackup, "Ctrl+E")
-    self.layout_action = add(file, "Save &layout...", self.save_layout, "Ctrl+L")
+    self.stackup_action = add(file, "Save s&tackup only...", self.save_stackup, "Ctrl+E")
+    self.layout_action = add(file, "Save &layout and stackup...", self.save_layout, "Ctrl+L")
+    self.klayout_action = add(file, "Open in &KLayout", self.open_in_klayout)
     self.setupem_action = add(file, "Open in setup&EM", self.open_in_setupem)
     add(file, "Save &picture...", self.save_picture)
     file.addSeparator()
@@ -360,13 +362,17 @@ class MainWindow (QMainWindow):
     self._show_selected()
     self._refresh_tab()
     places = layout.has_places(self.assembly)
-    self.problems.show_problems(self.result.problems,
-                                "Next: mark what to simulate in the Layout tab, then choose File > Save layout." if places
-                                else "Save the result with File > Save combined stackup.")
+    ready, action = "Save the result with File > Save stackup only.", None
+    if places and self.current_layout():
+      ready, action = "Next: add the ports in KLayout.", ("Open in KLayout", self.open_in_klayout)
+    elif places:
+      ready = "Next: mark what to simulate in the Layout tab, then choose File > Save layout and stackup."
+    self.problems.show_problems(self.result.problems, ready, action)
     self.undo_action.setEnabled(bool(self.undo_stack))
     self.redo_action.setEnabled(bool(self.redo_stack))
     self.stackup_action.setEnabled(self.result.ok())
     self.layout_action.setEnabled(self.result.ok() and places)
+    self.klayout_action.setEnabled(self.result.ok() and places)
     self.setupem_action.setEnabled(self.result.ok() and importlib.util.find_spec("setupEM") is not None)
     name = os.path.basename(self.assembly.path) or "new assembly"
     self.setWindowTitle(f"{'*' if self.dirty else ''}{name} - {TITLE}")
@@ -400,6 +406,21 @@ class MainWindow (QMainWindow):
   def ask (self, text, buttons, default):
     return QMessageBox.question(self, TITLE, text, buttons, default)
 
+  def choose (self, text, choices):
+    """Let the user choose how to go on.
+    Args:
+        text (string): what it is about
+        choices (list): the texts of the buttons, the first one is the default
+    Returns:
+        string: one of them, or "" for Cancel
+    """
+    box = QMessageBox(QMessageBox.Information, TITLE, text, parent=self)
+    buttons = [box.addButton(choice, QMessageBox.AcceptRole) for choice in choices]
+    box.setDefaultButton(buttons[0])
+    box.setEscapeButton(box.addButton(QMessageBox.Cancel))
+    box.exec()
+    return next((choice for choice, button in zip(choices, buttons) if button is box.clickedButton()), "")
+
   # -------------------- files ---------------------------
 
   def _empty (self):
@@ -412,7 +433,7 @@ class MainWindow (QMainWindow):
     self.assembly = assembly
     self.dirty = dirty
     self.saved_stackup = self.saved_layout = ""       # where the results were saved
-    self.layout_state = None      # the assembly when the layout was saved
+    self.layout_state = None      # what the layout was made from, see _layout_state()
     self.undo_stack.clear()
     self.redo_stack.clear()
     self.selected = ""
@@ -586,8 +607,18 @@ class MainWindow (QMainWindow):
 
       self.edit(change)
 
+  def _layout_state (self):
+    """All of the assembly that the layout depends on"""
+    a = self.assembly
+    return copy.deepcopy((a.parts, a.layout_area, a._bumps, a._materials, a.extra_materials, a.bump_heights))
+
+  def current_layout (self):
+    """The path of the saved layout, or "" if there is none, or if the assembly was changed since"""
+    saved = self.saved_layout and os.path.isfile(self.saved_layout) and self.layout_state == self._layout_state()
+    return self.saved_layout if saved else ""
+
   def save_layout (self):
-    """Save the layout that fits the combined stackup.
+    """Save the layout that fits the combined stackup, and tell what to do next.
     Returns:
         string: its path, or ""
     """
@@ -597,7 +628,7 @@ class MainWindow (QMainWindow):
       return ""
     start = self.saved_layout or (os.path.splitext(self.assembly.path)[0] + "_layout.gds" if self.assembly.path
                                   else os.path.join(self._folder(), "layout.gds"))
-    path, _ = QFileDialog.getSaveFileName(self, "Save the layout", start, LAYOUT_FILES)
+    path, _ = QFileDialog.getSaveFileName(self, "Save layout and stackup", start, LAYOUT_FILES)
     if not path:
       return ""
     stackup = layout.stackup_path(path)
@@ -606,15 +637,40 @@ class MainWindow (QMainWindow):
                   f"This file is already there. Replace it?",
                   QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
         return ""
+    if layout.has_ports(path):
+      if self.ask(f"There are ports in {os.path.basename(path)}. If you replace this file, you have to add them again. "
+                  f"Replace it?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        return ""
     assembly, result, simplify = copy.deepcopy(self.assembly), self.result, dialog.simplify.isChecked()
     try:
       self.run_long("Saving the layout...", lambda: layout.save_layout(assembly, result, path, area, simplify))
     except AssemblyError as e:
       self.show_error(str(e))
       return ""
-    self.saved_layout, self.layout_state = path, assembly.__dict__
+    self.saved_layout, self.layout_state = path, self._layout_state()
     self.statusBar().showMessage(f"Saved {path}, {os.path.basename(stackup)} and {os.path.basename(layout.layers_path(path))}", 8000)
+    self.refresh()
+    if NextStepDialog(self, path).exec():
+      self.open_in_klayout()
     return path
+
+  def open_in_klayout (self):
+    """Open the layout in KLayout, to add the ports"""
+    path = self.current_layout()
+    if not path:
+      self.save_layout()        # at the end, it asks whether to open the layout
+      return
+    chosen = self.settings.value("klayout", "") if self.settings else ""
+    program = klayout.find(chosen)
+    if not program:
+      program, _ = QFileDialog.getOpenFileName(self, "KLayout was not found. Where is the KLayout program?", "",
+                                               "Programs (*.exe)" if os.name == "nt" else "")
+      if not program:
+        return
+      if self.settings:
+        self.settings.setValue("klayout", program)
+    if not self.start(program, ["-e", path]):
+      self.show_error(f"{program} could not be started.")
 
   def run_long (self, text, work):
     """Call work() in the background, and show that it is running."""
@@ -635,14 +691,33 @@ class MainWindow (QMainWindow):
       raise worker.error
 
   def open_in_setupem (self):
-    """With the saved layout and its stackup, if the assembly is still the same"""
-    if self.saved_layout and os.path.isfile(self.saved_layout) and self.layout_state == self.assembly.__dict__:
-      files = ["-xmlfile", layout.stackup_path(self.saved_layout), "-gdsfile", self.saved_layout]
-    else:
+    """The model with its ports, if there is one"""
+    path = self.current_layout()
+    files = []
+    if path and layout.exported_model(path):
+      files = ["-simcfg", layout.exported_model(path)]
+    elif layout.has_places(self.assembly):
+      ports, anyway = "Open in KLayout" if path else "Save layout and stackup...", "Open setupEM without ports"
+      choice = self.choose("This model has no ports yet. Without ports, setupEM cannot simulate it.\n\n"
+                           + ("" if path else "Save the layout first. ")
+                           + "Add the ports in KLayout, and press Export for EM there. Then setupEM opens by itself.",
+                           [ports, anyway])
+      if choice == ports:
+        self.open_in_klayout()
+      if choice != anyway:
+        return
+      if path:
+        files = ["-xmlfile", layout.stackup_path(path), "-gdsfile", path]
+    if not files:
       path = self.save_stackup(self.saved_stackup)
       files = ["-xmlfile", path] if path else []
     if files:
-      QProcess.startDetached(sys.executable, ["-m", "setupEM.setupEM"] + files)
+      self.start(sys.executable, ["-m", "setupEM.setupEM"] + files)
+
+  def start (self, program, args):
+    """Start another program. Returns True if that worked."""
+    started = QProcess.startDetached(program, args)
+    return started[0] if isinstance(started, tuple) else bool(started)
 
   def save_picture (self):
     path, _ = QFileDialog.getSaveFileName(self, "Save the picture", os.path.join(self._folder(), "assembly.svg"),
