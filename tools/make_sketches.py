@@ -304,6 +304,60 @@ def mirror():
   s.save("mirror.svg")
 
 
+def files():
+  """Which program makes which file"""
+  s = Sketch(1180, 430)
+  top, row, w = 118, 84, 210
+  xs = (22, 345, 640, 935)
+  s.box(8, 50, 233, 372, "#f1f3f6", "#c5ccd6", radius=10)
+  s.text(124, 76, "What you start with", 16, TEXT, "middle", bold=True)
+  s.text(124, 97, "never changed", 14, GREY, "middle")
+  s.box(325, 50, 847, 372, "#eef5fc", "#a9c6e6", radius=10)
+  s.text(748, 76, "Your folder", 16, BLUE, "middle", bold=True)
+
+  def card(column, line, name, text, color):
+    x, y = xs[column], top + line * row
+    s.box(x, y, w, 64, "#ffffff", "#b5bfcc", radius=6)
+    s.box(x, y, 7, 64, color, None)
+    s.text(x + 17, y + 27, name, 15, TEXT, bold=True)
+    s.text(x + 17, y + 49, text, 14, GREY)
+
+  def program(x1, x2, line, number, name):
+    y = top + line * row + 32
+    s.arrow(x1, y, x2, y, BLUE, 3, 12)
+    middle = (x1 + x2) / 2
+    s.parts.append(f'<circle cx="{middle:g}" cy="26" r="15" fill="{BLUE}"/>')
+    s.text(middle, 31, str(number), 16, "#ffffff", "middle", bold=True)
+    s.text(middle + 23, 31, name, 16, BLUE, bold=True)
+    s.line(middle, 41, middle, y - 4, BLUE, 1.3, dash="4 4")
+
+  stackup, layout, other = "#4f9d69", METAL, "#9aa7b8"
+  card(0, 0, "demo.chiplet", "from KiCad: places of chips", other)
+  card(0, 1, "chip layouts .gds", "from KiCad, one per chip", layout)
+  card(0, 2, "chip stackups .xml", "one per chip", stackup)
+  s.text(124, top + 3 * row + 22, "+ bump file .json,\nif a chip needs it", 14, GREY, "middle")
+
+  card(1, 0, "demo_layout.gds", "layout, all chips in one", layout)
+  card(1, 1, "demo_layout.lyp", "layer names", other)
+  card(1, 2, "demo_layout.xml", "stackup, all chips in one", stackup)
+  card(2, 0, "demo_layout_em.gds", "layout with ports", layout)
+  card(2, 1, "demo_layout_em.simcfg", "ports, frequencies, ...", other)
+  card(3, 0, "palace_model", "folder: mesh, from setupEM", other)
+  card(3, 1, "*.s2p", "in there: the result", PORT)
+
+  program(245, 339, 0, 1, "Composer")
+  program(xs[1] + w + 4, xs[2] - 5, 0, 2, "KLayout")
+  program(xs[2] + w + 4, xs[3] - 5, 0, 3, "setupEM, Palace")
+  y = top + 2 * row + 32
+  s.line(xs[1] + w + 4, y, 890, y, stackup, 3)
+  s.arrow(890, y, 890, top + 44, stackup, 3, 12)
+  s.text(742, y + 24, "the stackup goes directly to setupEM", 14, stackup, "middle")
+  y = top + 3 * row + 22
+  for column, text in ((1, "_layout: made by the Composer"), (2, "_layout_em: made by KLayout")):
+    s.text(xs[column] + w / 2, y, text, 14, GREY, "middle")
+  s.save("files.svg")
+
+
 def layer_numbers():
   polygons = {}
   for polygon in gdstk.read_gds(os.path.join(ROOT, "examples", "03_two_dies", "layout.gds")).top_level()[0].get_polygons():
@@ -350,4 +404,5 @@ if __name__ == "__main__":
   two_dies()
   direct_bond()
   mirror()
+  files()
   layer_numbers()

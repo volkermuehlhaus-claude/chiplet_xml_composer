@@ -428,7 +428,7 @@ CI use of this tool never needs to open a GUI to know whether the result is clea
 
 - The command line reads no GDSII geometry, and ignores `position`, `rotation`, and `anchor`. See
   [`CHIPLET_FORMAT.md`](CHIPLET_FORMAT.md). Only the window uses them, to make the layout of an
-  assembly from KiCad (`layout.py`, see [GUI.md](GUI.md#save-the-layout)).
+  assembly from KiCad (`layout.py`, see [GUI.md](GUI.md#save-layout-and-stackup)).
 - Exactly one `interposer` component is supported per assembly. There is no die-on-die stacking
   and no support for multiple interposers.
 - `type: substrate` is not modeled at all.

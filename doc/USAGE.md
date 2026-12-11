@@ -26,7 +26,7 @@ the bumps, and every die on top of it, turned upside down if it is mounted as a 
 <img src="images/overview.svg" alt="Stackups, assembly and bumps go in, one combined stackup comes out" width="800">
 
 On the command line, it only combines **stackups**. How the layout must look is shown in
-[Prepare the layout](#4-prepare-the-layout). For assemblies from KiCad, [the window](GUI.md#save-the-layout)
+[Prepare the layout](#4-prepare-the-layout). For assemblies from KiCad, [the window](GUI.md#save-layout-and-stackup)
 can make the layout, too.
 
 ## 2. What you need

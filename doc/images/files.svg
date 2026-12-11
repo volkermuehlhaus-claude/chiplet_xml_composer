@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 430" width="1180" height="430">
+<rect x="0" y="0" width="1180" height="430" fill="#ffffff"/>
+<rect x="8" y="50" width="233" height="372" fill="#f1f3f6" stroke="#c5ccd6" stroke-width="1" rx="10"/>
+<text x="124" y="76" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2933" text-anchor="middle" font-weight="bold">What you start with</text>
+<text x="124" y="97" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">never changed</text>
+<rect x="325" y="50" width="847" height="372" fill="#eef5fc" stroke="#a9c6e6" stroke-width="1" rx="10"/>
+<text x="748" y="76" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f5fae" text-anchor="middle" font-weight="bold">Your folder</text>
+<rect x="22" y="118" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="22" y="118" width="7" height="64" fill="#9aa7b8"/>
+<text x="39" y="145" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo.chiplet</text>
+<text x="39" y="167" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">from KiCad: places of chips</text>
+<rect x="22" y="202" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="22" y="202" width="7" height="64" fill="#f0a132"/>
+<text x="39" y="229" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">chip layouts .gds</text>
+<text x="39" y="251" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">from KiCad, one per chip</text>
+<rect x="22" y="286" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="22" y="286" width="7" height="64" fill="#4f9d69"/>
+<text x="39" y="313" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">chip stackups .xml</text>
+<text x="39" y="335" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">one per chip</text>
+<text x="124" y="392" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">+ bump file .json,</text>
+<text x="124" y="410.2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">if a chip needs it</text>
+<rect x="345" y="118" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="345" y="118" width="7" height="64" fill="#f0a132"/>
+<text x="362" y="145" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo_layout.gds</text>
+<text x="362" y="167" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">layout, all chips in one</text>
+<rect x="345" y="202" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="345" y="202" width="7" height="64" fill="#9aa7b8"/>
+<text x="362" y="229" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo_layout.lyp</text>
+<text x="362" y="251" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">layer names</text>
+<rect x="345" y="286" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="345" y="286" width="7" height="64" fill="#4f9d69"/>
+<text x="362" y="313" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo_layout.xml</text>
+<text x="362" y="335" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">stackup, all chips in one</text>
+<rect x="640" y="118" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="640" y="118" width="7" height="64" fill="#f0a132"/>
+<text x="657" y="145" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo_layout_em.gds</text>
+<text x="657" y="167" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">layout with ports</text>
+<rect x="640" y="202" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="640" y="202" width="7" height="64" fill="#9aa7b8"/>
+<text x="657" y="229" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">demo_layout_em.simcfg</text>
+<text x="657" y="251" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">ports, frequencies, ...</text>
+<rect x="935" y="118" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="935" y="118" width="7" height="64" fill="#9aa7b8"/>
+<text x="952" y="145" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">palace_model</text>
+<text x="952" y="167" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">folder: mesh, from setupEM</text>
+<rect x="935" y="202" width="210" height="64" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="935" y="202" width="7" height="64" fill="#e0115f"/>
+<text x="952" y="229" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">*.s2p</text>
+<text x="952" y="251" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">in there: the result</text>
+<line x1="245" y1="150" x2="339" y2="150" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="339.0,150.0 327.0,156.0 327.0,144.0" fill="#1f5fae"/>
+<circle cx="292" cy="26" r="15" fill="#1f5fae"/>
+<text x="292" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="315" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f5fae" text-anchor="start" font-weight="bold">Composer</text>
+<line x1="292" y1="41" x2="292" y2="146" stroke="#1f5fae" stroke-width="1.3" stroke-dasharray="4 4"/>
+<line x1="559" y1="150" x2="635" y2="150" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="635.0,150.0 623.0,156.0 623.0,144.0" fill="#1f5fae"/>
+<circle cx="597" cy="26" r="15" fill="#1f5fae"/>
+<text x="597" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="620" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f5fae" text-anchor="start" font-weight="bold">KLayout</text>
+<line x1="597" y1="41" x2="597" y2="146" stroke="#1f5fae" stroke-width="1.3" stroke-dasharray="4 4"/>
+<line x1="854" y1="150" x2="930" y2="150" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="930.0,150.0 918.0,156.0 918.0,144.0" fill="#1f5fae"/>
+<circle cx="892" cy="26" r="15" fill="#1f5fae"/>
+<text x="892" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="915" y="31" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f5fae" text-anchor="start" font-weight="bold">setupEM, Palace</text>
+<line x1="892" y1="41" x2="892" y2="146" stroke="#1f5fae" stroke-width="1.3" stroke-dasharray="4 4"/>
+<line x1="559" y1="318" x2="890" y2="318" stroke="#4f9d69" stroke-width="3"/>
+<line x1="890" y1="318" x2="890" y2="162" stroke="#4f9d69" stroke-width="3"/>
+<polygon points="890.0,162.0 896.0,174.0 884.0,174.0" fill="#4f9d69"/>
+<text x="742" y="342" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#4f9d69" text-anchor="middle">the stackup goes directly to setupEM</text>
+<text x="450" y="392" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">_layout: made by the Composer</text>
+<text x="745" y="392" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">_layout_em: made by KLayout</text>
+</svg>

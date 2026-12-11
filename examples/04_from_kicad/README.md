@@ -12,6 +12,15 @@ a chip? In this example, we go from the KiCad export to a model that answers thi
 > in [ADK-Tools](https://github.com/IHP-GmbH/ADK-Tools). It is not our design, and we did not change the files.
 > More under [Data source](#data-source).
 
+## The way in one picture
+
+<img src="../../doc/images/files.svg" alt="The files, from KiCad to the S-parameters, and the program that makes each of them" width="850">
+
+The composer makes one layout and one stackup from all chips (steps 1 to 5). In KLayout, you add the
+ports (step 6). Then setupEM opens with the model (step 7). In this example, the files are called
+`two_die_interposer` instead of `demo`. More under
+[Which file comes from where](../../doc/GUI.md#which-file-comes-from-where).
+
 ## Before you start
 
 - Install the window: `pip install -e ".[gui]"` in the repository folder.

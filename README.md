@@ -17,7 +17,7 @@ The assembly is described in IHP's
 [`.chiplet` format](https://github.com/IHP-GmbH/chiplet-system-spec). The tool combines the
 **stackups**. You prepare the layout (GDS) of the assembly yourself, see
 [Prepare the layout](doc/USAGE.md#4-prepare-the-layout). For an assembly from KiCad, the window
-[makes it for you](doc/GUI.md#save-the-layout).
+[makes it for you](doc/GUI.md#save-layout-and-stackup).
 
 ## Try it
 

@@ -106,6 +106,23 @@ all layers left out that the stackup does not use. Everything is on datatype 0.
 [gds_prepare_for_EM](https://github.com/VolkerMuehlhaus/gds_prepare_for_EM) does this. The simulation is then much
 faster.
 
+### Which file comes from where
+
+<img src="images/files.svg" alt="The files, from KiCad to the S-parameters, and the program that makes each of them" width="850">
+
+Orange is a layout, green is a stackup. The name tells you who made a file:
+
+| Name | Made by | What is in it |
+|---|---|---|
+| `demo_layout.*` | the composer | The chips in one layout, and their stackup. Your ports are saved here, too: this is the layout that you draw in. |
+| `demo_layout_em.*` | KLayout, with **Export for EM** | What setupEM opens. The layout is made again with every export, so do not draw in it. The `.py` file is the model script, from setupEM. |
+| `palace_model` | setupEM, Palace | The simulation. The results are the `.s2p` files, some folders further down. |
+
+- **Use a new folder for each simulation.** You choose it when you save the layout. All that follows goes there by itself.
+- **Do not rename or move it.** The `.simcfg` file remembers the complete paths.
+- **Changed something in KiCad or the composer?** Save the layout again, then go through KLayout again. Nothing is
+  updated by itself.
+
 ## Other bumps
 
 The window comes with one bump type, IHP's copper pillar `cupillar_opt1`. For others, choose **Load bump file...** at
