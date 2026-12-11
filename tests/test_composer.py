@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from gds2palace import stackup_reader
-from chiplet_xml_composer import ComposeError, compose
+from chiplet_xml_composer import ComposeError, compose, composer
 from chiplet_xml_composer.composer import _clean_interposer_variables, _unique_name, main
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -379,3 +379,131 @@ def test_connection_material_thermal_conductivity_per_direction(tmp_path):
     tree.write(out)
     read_materials, _, _ = stackup_reader.read_substrate(out)
     assert [spec.value for spec in read_materials.get_by_name("Underfill").thermal_xyz] == [0.6, 0.6, 4.0]
+
+
+# ---------- legacy interposer stackup: absolute heights and <Substrate Offset> (schemaVersion 2.0) ----------
+
+LEGACY_INTERPOSER = """<?xml version="1.0" encoding="UTF-8"?>
+<Stackup schemaVersion="2.0">
+  <Materials>
+    <Material Name="Metal" Type="Conductor" Permittivity="1" DielectricLossTangent="0" Conductivity="3E7" Color="ff8000"/>
+    <Material Name="LOWLOSS" Type="Resistor" Rs="1E-3" Color="ff0000"/>
+    <Material Name="Passive" Type="Dielectric" Permittivity="6.6" DielectricLossTangent="0" Conductivity="0" Color="a0a0f0"/>
+    <Material Name="SiO2" Type="Dielectric" Permittivity="4.1" DielectricLossTangent="0" Conductivity="0" Color="fffcad"/>
+    <Material Name="Substrate" Type="Semiconductor" Permittivity="11.9" DielectricLossTangent="0" Conductivity="2" Color="01e0ff"/>
+    <Material Name="AIR" Type="Dielectric" Permittivity="1" DielectricLossTangent="0" Conductivity="0" Color="d0d0d0"/>
+  </Materials>
+  <ELayers LengthUnit="um">
+    <Dielectrics>
+      <Dielectric Name="AIR" Material="AIR" Thickness="300.0" />
+      <Dielectric Name="Passive" Material="Passive" Thickness="0.4" />
+      <Dielectric Name="SiO2" Material="SiO2" Thickness="12.3103" />
+      <Dielectric Name="Substrate" Material="Substrate" Thickness="250.0" />
+    </Dielectrics>
+    <Layers>
+      <Substrate Offset="250.0"/>
+      <Layer Name="Metal4" Type="conductor" Zmin="0.6400" Zmax="1.1300" Material="Metal" Layer="50" />
+      <Layer Name="TopMetal2" Type="conductor" Zmin="7.8103" Zmax="10.8103" Material="Metal" Layer="134" />
+      <Layer Name="BACKSIDEGND" Type="sheet" Zmin="-250" Zmax="-250" Material="LOWLOSS" Layer="211" />
+    </Layers>
+  </ELayers>
+</Stackup>
+"""
+# the same with the substrate thickness as a Variable, which also sets the offset
+LEGACY_WITH_VARIABLE = (LEGACY_INTERPOSER
+                        .replace("<Materials>", '<Variables><Variable Name="sub" Value="250"/></Variables><Materials>', 1)
+                        .replace('Thickness="250.0"', 'Thickness="=sub"').replace('Offset="250.0"', 'Offset="=sub"')
+                        .replace('"-250"', '"=-sub"'))
+
+
+def heights(dielectrics, metals):
+    return {name: (e.zmin, e.zmax)
+            for names in (dielectrics, metals) for name, e in names.items()}
+
+
+def compose_legacy(tmp_path, text, **kwargs):
+    """(heights in the interposer's own file without its top air, composed tree)"""
+    path = os.path.join(str(tmp_path), "legacy.xml")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    _, dielectrics, metals = stackup_reader.read_substrate(path)
+    own = heights({d.name: d for d in dielectrics.dielectrics if d.name != "AIR"}, {m.name: m for m in metals.metals})
+    return own, compose_two_dies(stackup_map={"intm4tm2": path, "sg13g2": DIE}, **kwargs)
+
+
+@pytest.mark.parametrize("text", [LEGACY_INTERPOSER, LEGACY_WITH_VARIABLE])
+def test_legacy_interposer_keeps_its_heights(tmp_path, text):
+    own, tree = compose_legacy(tmp_path, text)
+    root, dielectrics, metals = resolved(tree, tmp_path)
+    combined = heights(dielectrics, metals)
+    for name, height in own.items():
+        assert combined[name] == pytest.approx(height, abs=1e-9)
+    assert metals["TopMetal2"].zmax == pytest.approx(260.8103)
+    for die in ("die1", "die2"):
+        assert dielectrics[f"{die}_bondline"].zmax == pytest.approx(260.8103 + STACK_HEIGHT, abs=1e-6)
+    assert root.find(".//Substrate") is None
+    assert root.get("schemaVersion") == "3.0"          # the dies use Reference
+
+
+def test_legacy_interposer_heights_are_written_exactly(tmp_path):
+    root, _, _ = resolved(compose_legacy(tmp_path, LEGACY_INTERPOSER)[1], tmp_path)
+    layers = {e.get("Name"): (e.get("Zmin"), e.get("Zmax")) for e in root.iter("Layer")}
+    assert layers["Metal4"] == ("250.6400", "251.1300")
+    assert layers["BACKSIDEGND"] == ("0.0", "0.0")
+
+
+def test_legacy_interposer_offset_variable_stays_functional(tmp_path):
+    # changed before composing, and later in the combined file
+    _, tree = compose_legacy(tmp_path, LEGACY_WITH_VARIABLE, variable_overrides={"interposer": {"sub": 100}})
+    for overrides, thickness in (({}, 100), ({"interposer_sub": 300}, 300)):
+        _, dielectrics, metals = resolved(tree, tmp_path, **overrides)
+        assert dielectrics["Substrate"].zmax == pytest.approx(thickness)
+        assert metals["TopMetal2"].zmax == pytest.approx(thickness + 10.8103)
+        assert metals["BACKSIDEGND"].zmin == pytest.approx(0)
+        assert dielectrics["die1_bondline"].zmax == pytest.approx(thickness + 10.8103 + STACK_HEIGHT)
+
+
+@pytest.mark.parametrize("offset", ['<Substrate Offset="350"/>', ""])
+def test_air_below_the_interposer_is_kept(tmp_path, offset):
+    # removing it would move the dielectrics down, but not the layers with absolute heights
+    text = LEGACY_INTERPOSER.replace('Thickness="250.0" />', 'Thickness="250.0" />\n'
+                                     '<Dielectric Name="AirBelow" Material="AIR" Thickness="100" />')
+    text = text.replace('<Substrate Offset="250.0"/>', offset)
+    if not offset:       # the same heights, without an offset
+        for z in ("0.6400", "1.1300", "7.8103", "10.8103", "-250"):
+            text = text.replace(f'"{z}"', f'"{float(z) + 350:.4f}"')
+    own, tree = compose_legacy(tmp_path, text)
+    _, dielectrics, metals = resolved(tree, tmp_path)
+    assert "AIR" not in dielectrics and dielectrics["AirBelow"].zmax == pytest.approx(100)
+    combined = heights(dielectrics, metals)
+    for name, height in own.items():
+        assert combined[name] == pytest.approx(height, abs=1e-9)
+
+
+def test_legacy_die_sits_like_any_other(tmp_path):
+    # the same stack as a die: absolute heights with an offset, flipped onto the interposer
+    path = os.path.join(str(tmp_path), "die.xml")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(LEGACY_INTERPOSER)
+    tree = compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": path})
+    _, dielectrics, metals = resolved(tree, tmp_path)
+    seat = dielectrics["die1_bondline"].zmax
+    top = 262.7103                                       # of the die's own stack, now at the seat
+    assert metals["TopMetal2_2"].zmin == pytest.approx(seat + top - 260.8103, abs=1e-6)
+    assert metals["BACKSIDEGND_2"].zmin == pytest.approx(seat + top, abs=1e-6)
+
+
+# ---------- check of the interposer's heights in the combined stackup ----------
+
+def test_moved_interposer_is_an_error(tmp_path, monkeypatch):
+    def drop_offset(root):
+        root.find("./ELayers/Layers").remove(root.find(".//Substrate"))
+    monkeypatch.setattr(composer, "_bake_substrate_offset", drop_offset)
+    with pytest.raises(ComposeError, match='Layer "BACKSIDEGND" of the interposer is at z = -250'):
+        compose_legacy(tmp_path, LEGACY_INTERPOSER)
+
+
+def test_unreadable_result_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(composer, "_bake_substrate_offset", lambda root: None)     # Offset + Reference
+    with pytest.raises(ComposeError, match="cannot read the combined stackup"):
+        compose_legacy(tmp_path, LEGACY_INTERPOSER)

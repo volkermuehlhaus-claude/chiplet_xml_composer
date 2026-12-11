@@ -69,6 +69,7 @@ import json
 import os
 import sys
 import xml.etree.ElementTree as ET
+from decimal import Decimal
 
 import chiplet_format_io as cfio
 from gds2palace import stackup_reader
@@ -141,14 +142,17 @@ def strip_outer_air_dielectrics (dielectrics_list):
 
 
 def _strip_interposer_outer_air (base_root, base_dielectrics):
-  """Remove the interposer's own outer AIR Dielectric(s) from its XML tree - same criterion as
-     strip_outer_air_dielectrics(): the topmost/bottommost Dielectric whose Material is AIR.
-     A standalone interposer stackup (e.g. IHP's IntM4TM2_FEM_250um.xml) has air above its
-     passivation, on the very Dielectric the dies attach to. Kept, it would sit beside every die
-     as a second branch on the attach Dielectric (detected as a chiplet of its own) and overlap
-     the dies in z. The air around the combined model comes from gds2palace's own air_around
-     setting instead. An AIR Dielectric that some other element references is kept: removing it
-     would leave that Reference= dangling.
+  """Remove the interposer's own top AIR Dielectric from its XML tree: the topmost Dielectric,
+     if its Material is AIR. A standalone interposer stackup (e.g. IHP's
+     IntM4TM2_FEM_250um.xml) has air above its passivation, on the very Dielectric the dies
+     attach to. Kept, it would sit beside every die as a second branch on the attach
+     Dielectric (detected as a chiplet of its own) and overlap the dies in z. The air around
+     the combined model comes from gds2palace's own air_around setting instead. An AIR
+     Dielectric that some other element references is kept: removing it would leave that
+     Reference= dangling.
+     AIR at the bottom is kept, unlike in strip_outer_air_dielectrics(): this works on the XML
+     tree, where the dielectrics above would move down by its thickness, but a Layer with an
+     absolute Zmin/Zmax would not.
   Args:
       base_root (xml.etree.ElementTree.Element): the interposer's stackup root - mutated
       base_dielectrics (dielectric_layers_list): its parsed dielectrics - mutated the same way
@@ -157,7 +161,7 @@ def _strip_interposer_outer_air (base_root, base_dielectrics):
   """
   referenced = {el.get("Reference") for el in base_root.iter() if el.get("Reference")}
   candidates = [d for d in base_dielectrics.dielectrics
-                if (d.is_top or d.is_bottom) and d.material == "AIR" and d.name not in referenced]
+                if d.is_top and d.material == "AIR" and d.name not in referenced]
   if not candidates or len(candidates) >= len(base_dielectrics.dielectrics):
     return []
   dielectrics_el = base_root.find("./ELayers/Dielectrics")
@@ -167,6 +171,78 @@ def _strip_interposer_outer_air (base_root, base_dielectrics):
         dielectrics_el.remove(el)
     base_dielectrics.dielectrics.remove(dielectric)
   return [d.name for d in candidates]
+
+
+def _interposer_heights (dielectrics_list, metals_list):
+  """{("Dielectric" or "Layer", name): (zmin, zmax)} of every resolved element, see
+     _check_interposer_unchanged()."""
+  heights = {("Dielectric", d.name): (d.zmin, d.zmax) for d in dielectrics_list.dielectrics}
+  heights.update({("Layer", m.name): (m.zmin, m.zmax) for m in metals_list.metals})
+  return heights
+
+
+def _bake_substrate_offset (base_root):
+  """Replace the interposer's <Substrate Offset> (schemaVersion 2.0: a height added to every
+     Layer) by Layer heights that include it. The dies' Layers use Reference, and the reader
+     does not accept an Offset in the same file. Every Dielectric and Layer keeps its height.
+     If the Offset or a Layer's Zmin/Zmax is a "="-expression, the sum is written as an
+     expression, so that the Variables in it keep working.
+     Call before _clean_interposer_variables(), which renames the Variables in expressions.
+  Args:
+      base_root (xml.etree.ElementTree.Element): the interposer's stackup root, already accepted
+        by the reader - mutated
+  """
+  offset = None
+  for substrate_el in base_root.iter("Substrate"):   # more than one: the reader uses the last
+    offset = substrate_el.get("Offset", "0").strip()
+  if offset is None:
+    return
+  offset_is_expression = offset.startswith("=")
+  if not offset_is_expression and float(offset) == 0:
+    return
+  layer_els = list(base_root.iter("Layer"))
+  if any(el.get("Reference") for el in layer_els):
+    return   # the reader accepts this only while the expression is 0: nothing to add
+
+  def operand (value):
+    """value as an operand of the "+" below, in parentheses unless it is one number or name"""
+    body = value[1:].strip() if value.startswith("=") else value
+    return body if body.isidentifier() or body.replace(".", "", 1).isdigit() else f"({body})"
+
+  for el in layer_els:
+    for key in ("Zmin", "Zmax"):
+      value = el.get(key).strip()
+      if offset_is_expression or value.startswith("="):
+        el.set(key, f"={operand(value)}+{operand(offset)}")
+      else:
+        # Decimal: 0.64 + 250.0 stays 250.64
+        el.set(key, format(Decimal(value) + Decimal(offset), "f"))
+  for parent in list(base_root.iter()):
+    for substrate_el in parent.findall("Substrate"):
+      parent.remove(substrate_el)
+
+
+def _check_interposer_unchanged (base_root, heights):
+  """Read the combined stackup back and check that every Dielectric and Layer of the interposer
+     is still where its own stackup file puts it. compose() moves the dies, never the interposer.
+  Args:
+      base_root (xml.etree.ElementTree.Element): the combined stackup
+      heights (dict): _interposer_heights() of the interposer alone, without the removed AIR
+  Raises:
+      ComposeError: something moved, or the reader does not accept the combined stackup
+  """
+  try:
+    _, dielectrics, metals = stackup_reader.parse_substrate(copy.deepcopy(base_root))
+  except SystemExit:
+    raise ComposeError('gds2palace cannot read the combined stackup, see its message above')
+  combined = _interposer_heights(dielectrics, metals)
+  for (kind, name), (zmin, zmax) in heights.items():
+    new_zmin, new_zmax = combined[(kind, name)]
+    if abs(new_zmin - zmin) > 1e-6 or abs(new_zmax - zmax) > 1e-6:
+      raise ComposeError(
+          f'Internal error: {kind} "{name}" of the interposer is at z = {new_zmin:.4f} to '
+          f'{new_zmax:.4f} um in the combined stackup, but at {zmin:.4f} to {zmax:.4f} um in its '
+          f'own stackup file. Please report this, with the interposer stackup')
 
 
 def reverse_stackup_z_order (dielectrics_list, metals_list, pivot_z):
@@ -811,25 +887,32 @@ def _ensure_connection_material (base_materials_el, renamer, connection_material
 _TABLE_ATTRIBUTES = ["ThermalConductivityTable"] + [f"ThermalConductivityTable.{suffix}"
                                                     for suffix in stackup_reader.DIRECTION_SUFFIXES]
 
+# schemaVersion of a stackup that positions a Dielectric or Layer with Reference
+_REFERENCE_SCHEMA_VERSION = "3.0"
 # schemaVersion of a stackup with direction-dependent material values (ThermalConductivity.xy etc.) or Priority
 _DIRECTIONAL_SCHEMA_VERSION = "3.2"
 
 
-def _raise_schema_for_directional_materials (base_root):
-  """A copied die Material with direction-dependent values (an attribute like ThermalConductivity.z), or a
-     Dielectric or Layer with a Priority, needs schemaVersion "3.2", so that an older reader warns instead of
-     ignoring them without a word. Only raises the version, never lowers it."""
+def _raise_schema_version (base_root):
+  """Set the schemaVersion that the combined stackup needs, so that an older reader warns instead
+     of misreading it. A Dielectric or Layer with a Reference needs "3.0". A copied die Material with direction-dependent values (an attribute like ThermalConductivity.z), or a
+     Dielectric or Layer with a Priority, needs "3.2". Only raises the version, never lowers it."""
+  referenced = any(el.get("Reference") for tag in ("Dielectric", "Layer") for el in base_root.iter(tag))
   directional = any("." in attr for el in base_root.iter("Material") for attr in el.attrib)
   priority = any(el.get("Priority") for tag in ("Dielectric", "Layer") for el in base_root.iter(tag))
   datatype = (any(el.get("Datatype") for tag in ("Layer", "Operand") for el in base_root.iter(tag))
               or any(el.get("BoundaryDatatype") for el in base_root.iter("Dielectric")))
   limits = any(el.get(attr) for el in base_root.iter("Variable")
                for attr in ("Min", "Max", "Step", "List", "Description"))
-  if not (directional or priority or datatype or limits):
+  if directional or priority or datatype or limits:
+    needed = _DIRECTIONAL_SCHEMA_VERSION
+  elif referenced:
+    needed = _REFERENCE_SCHEMA_VERSION
+  else:
     return
   current = stackup_reader._parse_schema_version(base_root.get("schemaVersion"))
-  if current is None or current < stackup_reader._parse_schema_version(_DIRECTIONAL_SCHEMA_VERSION):
-    base_root.set("schemaVersion", _DIRECTIONAL_SCHEMA_VERSION)
+  if current is None or current < stackup_reader._parse_schema_version(needed):
+    base_root.set("schemaVersion", needed)
 
 
 def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
@@ -932,6 +1015,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
   # never against a metal an earlier die in this same compose() run just added
   _, base_dielectrics, base_metals = stackup_reader.parse_substrate(base_root)
   _strip_interposer_outer_air(base_root, base_dielectrics)
+  interposer_heights = _interposer_heights(base_dielectrics, base_metals)
+  _bake_substrate_offset(base_root)
   _check_body_thickness(interposer_component, base_dielectrics, base_path, warnings)
   # after the AIR removal, so a Variable only that AIR used is dropped too; the dies add no
   # "=" expressions (theirs are resolved to numbers), so the result is final here
@@ -1224,7 +1309,8 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
           operand_el.set("Layer", str(int(operand_el.get("Layer")) + gds_offset))
         base_derived_el.append(new_el)
 
-  _raise_schema_for_directional_materials(base_root)
+  _raise_schema_version(base_root)
+  _check_interposer_unchanged(base_root, interposer_heights)
 
   if report_warnings:
     import warnings as _warnings   # the parameter shadows the module name here
