@@ -52,9 +52,7 @@ Follow the bottom line. It asks for:
    in the folder `test_data`.
 2. **The stackup of the dies:** choose [`SG13G2_die.xml`](../../test_data/SG13G2_die.xml), in the same
    folder. Both dies use it.
-3. **The bump file:** choose [`interconnect_methods.json`](interconnect_methods.json) in the folder of
-   this example. U2 has a bump type that the window does not come with.
-4. **The thickness:** IHP's file has other values than our stackups. Accept IHP's: click **Use 300 µm**,
+3. **The thickness:** IHP's file has other values than our stackups. Accept IHP's: click **Use 300 µm**,
    then **Use 750 µm** twice.
 
 <img src="images/2_assembly.png" alt="The window with the complete assembly, the bottom line is green" width="750">
@@ -155,7 +153,7 @@ You want to skip some steps? The folder [`finished`](finished/) has what you get
 | Files | Source | License |
 |---|---|---|
 | everything in `two_die_interposer/` | IHP, [ADK-Tools, example two_die_interposer](https://github.com/IHP-GmbH/ADK-Tools/tree/fba4b8fe50073c74d56624e9de9fa174805facf2/examples/two_die_interposer) (version fba4b8f, 2 Dec 2026) | [GPL 3.0](https://github.com/IHP-GmbH/ADK-Tools/blob/fba4b8fe50073c74d56624e9de9fa174805facf2/LICENSE) |
-| `interconnect_methods.json` | IHP, [IHP-Interconnect-IntM4TM2](https://github.com/IHP-GmbH/IHP-Interconnect-IntM4TM2/blob/e258d13ae04b58d8c808a2166a85f41945ba6592/manifest/interconnect_methods.json) (version e258d13) | [Apache 2.0](interconnect_methods.LICENSE.txt) |
+| the bump types, which [come with the window](../../src/chiplet_xml_composer/data/interconnect_methods.json) | IHP, [IHP-Interconnect-IntM4TM2](https://github.com/IHP-GmbH/IHP-Interconnect-IntM4TM2/blob/e258d13ae04b58d8c808a2166a85f41945ba6592/manifest/interconnect_methods.json) (version e258d13) | [Apache 2.0](../../src/chiplet_xml_composer/data/interconnect_methods.LICENSE.txt) |
 
 These files are unchanged. IHP made the assembly to test their tools. The bumps of U2, `vendorx_microbump`, are
 marked as a demo by IHP and are not a real product.

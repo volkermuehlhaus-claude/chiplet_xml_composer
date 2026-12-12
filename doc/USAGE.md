@@ -36,7 +36,7 @@ can make the layout, too.
 | **Interposer stackup** (XML) | layers and materials of the interposer | the same file you use to simulate the interposer alone |
 | **Die stackup** (XML), one per technology | layers and materials of the die | the same file you use to simulate the die alone |
 | **Assembly** (`.chiplet`) | which dies there are, face up or flipped, and with which bumps | IHP's assembly tools, or write it yourself (see below) |
-| **Bump types** (JSON) | height and GDS layer of each bump part | IHP's `interconnect_methods.json` |
+| **Bump types** (JSON) | height and GDS layer of each bump part | IHP's `interconnect_methods.json`. The window comes with it, see [Other bumps](GUI.md#other-bumps) |
 | **Bump materials** (JSON) | conductivity of copper and solder, permittivity of the underfill | [`connection_materials.json`](../test_data/connection_materials.json) is a start: check the values |
 
 The last two files are only needed for dies on bumps.

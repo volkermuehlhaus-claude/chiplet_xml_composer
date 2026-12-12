@@ -12,6 +12,9 @@ from chiplet_xml_composer.assembly import (
     Assembly, AssemblyError, gds_table, read_stack, save_stackup, stackup_variables)
 from test_composer import DIE, EX, INTERPOSER, MATERIALS, METHODS, TWO_DIES, compose_two_dies
 
+# the bump file that comes with the window: IHP's
+SHIPPED_METHODS = os.path.join(os.path.dirname(composer.__file__), "data", "interconnect_methods.json")
+
 # a file as KiCad's export writes it: more in it than the GUI knows
 KICAD = {
     "format_version": "1.0",
@@ -60,7 +63,10 @@ def fixes(assembly):
 @pytest.mark.parametrize("folder, flipped", [("01_direct_bond", [False]), ("02_flip_chip_cupillar", [True]),
                                              ("03_two_dies", [True, True])])
 def test_result_is_that_of_the_examples(tmp_path, folder, flipped):
-    result = make(*flipped).build()
+    """With the bump file of the examples, the window writes what the command line writes"""
+    a = make(*flipped)
+    a.load_bump_file(METHODS)
+    result = a.build()
     assert result.ok() and not result.problems
     path = os.path.join(str(tmp_path), "combined.xml")
     save_stackup(result, path)
@@ -194,7 +200,9 @@ def test_bad_stackup_files(tmp_path):
 def test_unknown_bump_and_material(tmp_path):
     a = make(True)
     a.dies[0].bump = "microbump"
-    assert [(p.fix, p.part) for p in a.build().problems] == [("bump_file", "die1")]
+    problems = a.build().problems
+    assert [(p.fix, p.part) for p in problems] == [("bump_file", "die1")]
+    assert "microbump" in problems[0].text and ".chiplet" not in problems[0].text
     with open(METHODS, encoding="utf-8") as f:
         methods = json.load(f)
     stack = methods["methods"]["cupillar_opt1"]["connection_stack"]["layers"]
@@ -203,11 +211,36 @@ def test_unknown_bump_and_material(tmp_path):
     with open(path, "w") as f:
         json.dump(methods, f)
     a.load_bump_file(path)
+    assert {"microbump", "cupillar_opt1", "vendorx_microbump"} <= set(a.bumps())     # in addition to the shipped
     assert [(p.fix, p.value) for p in a.build().problems] == [("material", "Cu-mix")]
     a.extra_materials["Cu-mix"] = {"type": "Conductor", "conductivity": 5e7}
     assert a.build().ok()
     with pytest.raises(AssemblyError, match="not a bump file"):
         a.load_bump_file(MATERIALS)
+
+
+def test_shipped_bump_file_is_ihps():
+    """All bump types of IHP's interposer PDK work without loading a file, materials included"""
+    a = make(True)
+    bumps = a.bumps()
+    assert set(bumps) == {"cupillar_opt1", "cupillar_opt2", "cupillar_opt3", "sbump_sac305", "vendorx_microbump"}
+    assert [(b["gds_layer"], b["gds_datatype"], b["height"]) for b in bumps["vendorx_microbump"]] == [
+        (510, 35, 18.0), (511, 35, 6.0)]
+    for name in bumps:
+        a.dies[0].bump = name
+        assert a.build().ok() and not a.build().problems, name
+
+
+def test_unknown_bump_from_kicad(tmp_path):
+    """The .chiplet file describes the bump, but has no GDS layers for it: the message says so"""
+    stacks = {"microbump": {"layers": [{"name": "Post", "material": "Cu", "height": 10.0, "diameter": 20.0}]}}
+    components = [dict(c, connection="microbump") if c["id"] == "U1" else c for c in KICAD["components"]]
+    a = Assembly()
+    a.open(kicad(tmp_path, connection_stacks=stacks, components=components))
+    a.set_stackup(a.interposer, INTERPOSER)
+    a.set_stackup(a.dies[0], DIE)
+    problem = next(p for p in a.build().problems if p.fix == "bump_file")
+    assert problem.part == "U1" and "has their height, but not their GDS layers" in problem.text
 
 
 def test_known_materials(tmp_path):
@@ -401,7 +434,8 @@ def test_saved_file_works_on_the_command_line(tmp_path):
     path = os.path.join(str(tmp_path), "my.chiplet")
     a.save(path)
     out = os.path.join(str(tmp_path), "cli.xml")
-    argv = ["--chiplet-file", path, "--interconnect-methods", METHODS, "--connection-materials", MATERIALS, "-o", out]
+    argv = ["--chiplet-file", path, "--interconnect-methods", SHIPPED_METHODS, "--connection-materials", MATERIALS,
+            "-o", out]
     for part in a.parts:
         argv += ["--stackup", f"{part.technology}={part.stackup}"]
     for die in a.dies:

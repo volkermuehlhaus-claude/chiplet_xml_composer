@@ -71,7 +71,7 @@ chiplet_xml_composer \
     -o combined.xml
 ```
 
-Version 0.3.0. The installation needs Python and takes care of `gds2palace` (0.15.0 or newer) and IHP's
+Version 0.4.0. The installation needs Python and takes care of `gds2palace` (0.15.0 or newer) and IHP's
 `.chiplet` reader. The window also needs [setupEM](https://github.com/VolkerMuehlhaus/setupEM); without it,
 `pip install -e .` is enough.
 

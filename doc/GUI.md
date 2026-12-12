@@ -125,9 +125,14 @@ Orange is a layout, green is a stackup. The name tells you who made a file:
 
 ## Other bumps
 
-The window comes with one bump type, IHP's copper pillar `cupillar_opt1`. For others, choose **Load bump file...** at
-the end of the **Bumps** list, and open IHP's
-[interconnect_methods.json](https://github.com/IHP-GmbH/chiplet-system-spec/blob/main/examples/interconnect_methods.json).
+The window comes with the bump types of IHP's interposer PDK: the copper pillars `cupillar_opt1` to `cupillar_opt3`,
+the solder ball `sbump_sac305`, and IHP's demo bump `vendorx_microbump`. They come from IHP's
+[interconnect_methods.json](https://github.com/IHP-GmbH/IHP-Interconnect-IntM4TM2/blob/e258d13ae04b58d8c808a2166a85f41945ba6592/manifest/interconnect_methods.json)
+(version e258d13, Apache 2.0 license), which has the height and the GDS layers of each bump part.
+
+For other bumps, choose **Load bump file...** at the end of the **Bumps** list, and open the `interconnect_methods.json`
+that describes them, for example from your bump vendor. Its bump types come in addition to IHP's. A `.chiplet` file
+from KiCad also lists the bumps, with their heights, but not their GDS layers. So the window still needs the bump file.
 
 That file has no conductivities. The window knows the usual metals and fills in their values: copper, solders with
 tin-silver, SAC305, tin-lead or gold-tin, pure tin, gold and indium. It only asks for a material that it does not know.

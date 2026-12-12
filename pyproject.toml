@@ -36,4 +36,4 @@ where = ["src"]
 include = ["chiplet_xml_composer*"]
 
 [tool.setuptools.package-data]
-chiplet_xml_composer = ["data/*.json"]
+chiplet_xml_composer = ["data/*.json", "data/*.txt"]

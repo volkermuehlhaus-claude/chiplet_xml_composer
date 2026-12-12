@@ -298,7 +298,7 @@ class Assembly:
     self.foreign = False          # that file comes from somewhere else (KiCad): never written
     self.document = {}            # content of that file, also what the GUI does not know
     self.file_parts = []          # names of the parts read from it
-    self.bump_file = ""           # "" = the one that comes with this package
+    self.bump_file = ""           # "" = only the one that comes with this package (IHP's)
     self.material_file = ""
     self.extra_materials = {}     # material values entered by the user: name -> as in the file
     self.bump_heights = {}        # changed heights: bump type -> list of heights
@@ -458,10 +458,15 @@ class Assembly:
     return data
 
   def load_bump_file (self, path):
+    """A bump file of the user. Its bump types come in addition to those of the shipped one, and go first."""
     data = _load_json(path)
     if not isinstance(data.get("methods"), dict) or not isinstance(data.get("layer_registry"), dict):
       raise AssemblyError(f"{os.path.basename(path)} is not a bump file (interconnect_methods.json)")
-    self._bumps, self.bump_file, self.bump_heights = data, os.path.abspath(path), {}
+    shipped = _load_json(os.path.join(_DATA, "interconnect_methods.json"))
+    merged = {**shipped, **data}
+    for key in ("methods", "layer_registry"):
+      merged[key] = {**shipped[key], **data[key]}
+    self._bumps, self.bump_file, self.bump_heights = merged, os.path.abspath(path), {}
 
   def load_material_file (self, path):
     data = _load_json(path)
@@ -557,8 +562,12 @@ class Assembly:
                                die.id, "bump", error=False))
         continue
       if die.bump not in bumps:
-        found.append(Problem(f"{die.id} uses the bump type {die.bump}, which is not in the bump file.",
-                             die.id, "bump_file"))
+        stacks = self.document.get("connection_stacks") or {}
+        known = (" The .chiplet file has their height, but not their GDS layers."
+                 if isinstance(stacks, dict) and die.bump in stacks else "")
+        found.append(Problem(f"{die.id} uses bumps of the type {die.bump}, which the window does not know.{known} "
+                             f"Load the bump file (interconnect_methods.json) that describes them, for example "
+                             f"from the PDK of the interposer.", die.id, "bump_file"))
         continue
       if not die.flipped:
         found.append(Problem(f"{die.id} is mounted face up, but has bumps. They go through its silicon.",

@@ -19,7 +19,7 @@ from chiplet_xml_composer.gui import klayout, main_window                       
 from chiplet_xml_composer.gui.layout_view import NextStepDialog, SaveLayoutDialog    # noqa: E402
 from chiplet_xml_composer.gui.panels import MaterialDialog                           # noqa: E402
 from test_assembly import KICAD, board, kicad, read                                         # noqa: E402
-from test_composer import DIE, EX, INTERPOSER                                        # noqa: E402
+from test_composer import DIE, EX, INTERPOSER, METHODS                               # noqa: E402
 from test_layout import files as layout_files                                        # noqa: E402
 
 
@@ -82,6 +82,8 @@ def test_from_nothing_to_a_stackup(window, monkeypatch, tmp_path):
     assert [d.id for d in w.assembly.dies] == ["die1", "die2"] and w.selected == "die2" and w.result.ok()
     QTest.mouseClick(w.view, Qt.LeftButton, pos=center(w.view, "die1").toPoint())
     assert w.selected == "die1" and w.panel.name.text() == "die1"
+    answer(monkeypatch, "getOpenFileName", METHODS)       # the bump file of the examples
+    w.load_bump_file()
     out = os.path.join(str(tmp_path), "combined.xml")
     answer(monkeypatch, "getSaveFileName", out)
     w.stackup_action.trigger()
@@ -229,11 +231,11 @@ def test_change_a_material(window, monkeypatch):
     w = window
     ready(w)
     w.select("die1")
-    assert ">CuPillar<" in w.panel.material_links.text() and "5.96e7 S/m" in w.panel.material_links.toolTip()
+    assert ">Cu<" in w.panel.material_links.text() and "5.96e7 S/m" in w.panel.material_links.toolTip()
     monkeypatch.setattr(MaterialDialog, "exec", lambda self: self.list.setCurrentIndex(0) or self.value.setText("4e7") or 1)
-    w.panel.material_links.linkActivated.emit("CuPillar")
+    w.panel.material_links.linkActivated.emit("Cu")
     assert "4e7 S/m" in w.panel.material_links.toolTip()
-    copper = next(m for m in w.result.tree.getroot().iter("Material") if m.get("Name") == "CuPillar")
+    copper = next(m for m in w.result.tree.getroot().iter("Material") if m.get("Name") == "Cu")
     assert float(copper.get("Conductivity")) == 4e7
     w.undo()
     assert "5.96e7 S/m" in w.panel.material_links.toolTip()

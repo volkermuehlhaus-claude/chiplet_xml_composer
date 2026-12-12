@@ -277,8 +277,7 @@ def test_example_from_kicad():
     folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(INTERPOSER))), "examples", "04_from_kicad")
     a = Assembly()
     a.open(os.path.join(folder, "two_die_interposer", "outputs", "two_die_interposer.chiplet"))
-    a.load_bump_file(os.path.join(folder, "interconnect_methods.json"))
-    stackups(a)
+    stackups(a)                                       # the bump types are those of the window
     for part in a.parts:
         a.use_thickness(part)
     result = a.build()

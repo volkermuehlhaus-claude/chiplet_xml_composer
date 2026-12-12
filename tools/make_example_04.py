@@ -111,7 +111,6 @@ def window_pictures ():
   shot("1_open.png")
   window.set_stackup("interposer", os.path.join(ROOT, "test_data", "interposer_IntM4TM2.xml"))
   window.set_stackup("U1", os.path.join(ROOT, "test_data", "SG13G2_die.xml"))
-  window.edit(lambda a: a.load_bump_file(os.path.join(HERE, "interconnect_methods.json")))
   for part in ("interposer", "U1", "U2"):
     window.edit(lambda a: a.use_thickness(a.part(part)))
   assert window.result.ok() and not window.result.problems, [p.text for p in window.result.problems]
