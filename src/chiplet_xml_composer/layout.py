@@ -26,6 +26,7 @@ import contextlib
 import copy
 import io
 import itertools
+import json
 import math
 import os
 import re
@@ -37,6 +38,7 @@ import gdstk
 import numpy as np
 from gds2palace import stackup_reader
 
+from . import thermal as _thermal
 from .assembly import AssemblyError, _cached, read_stack, save_stackup
 from .sketch import connection_chain
 
@@ -318,8 +320,11 @@ def view (assembly):
 
 # -------------------- the layout for the simulation ---------------------------
 
-def _layer_map (part_id, result):
+def _layer_map (part_id, result, purposes=(0,)):
   """The GDS layers of a part's own layout that the combined stackup uses.
+  Args:
+      purposes (collection): the datatypes read of a layer whose stackup names none, as in a thermal export,
+        whose .tsimcfg reads e.g. 0 and 20 (Activ.mask of IHP's npn)
   Returns:
       dict: (layer, datatype) -> (layer, datatype) in the assembly
       dict: layer of a chip outline in the assembly -> its datatype
@@ -330,15 +335,16 @@ def _layer_map (part_id, result):
   layers = {}
   for layer in info["layers"]:
     if layer["gds"] not in derived:
-      datatype = layer["datatype"] or 0
-      layers[layer["source_gds"], datatype] = (layer["gds"], datatype)
+      for datatype in purposes if layer["datatype"] is None else (layer["datatype"],):
+        layers[layer["source_gds"], datatype] = (layer["gds"], datatype)
   names = {entry["name"] for entry in info["derived"]}
   for element in root.iter("DerivedLayer"):
     if element.get("Name") in names:
       for operand in element.iter("Operand"):
-        number, datatype = int(operand.get("Layer")), int(operand.get("Datatype") or 0)
-        if number not in derived:
-          layers[number - offset, datatype] = (number, datatype)
+        number = int(operand.get("Layer"))
+        for datatype in purposes if operand.get("Datatype") is None else (int(operand.get("Datatype")),):
+          if number not in derived:
+            layers[number - offset, datatype] = (number, datatype)
 
   # A dielectric with an outline. That of the substrate is the outline of the chip. Others, like a thicker
   # oxide in some places, are drawn in the chip's layout.
@@ -372,12 +378,15 @@ def _all_chips (assembly):
   return chips
 
 
-def build_layout (assembly, result, chips):
+def build_layout (assembly, result, chips, sources=None):
   """The layout of the assembly, with its GDS layers as in the combined stackup.
   Args:
       assembly (Assembly)
       result (Result): of assembly.build(), without errors
       chips (dict): the parts to build it from, as from _all_chips()
+      sources (dict): for a thermal model, part id -> (Export, {marker layer in the export: in the assembly}): the
+        part's geometry comes from its thermal export (with the emitter windows, the unheated poly, Activ.mask), at
+        the place of its layout, with its heat source markers. None: from the layouts.
   Returns:
       gdstk.Library, gdstk.Cell: the library and its top cell
   """
@@ -385,7 +394,8 @@ def build_layout (assembly, result, chips):
   top = library.new_cell(TOP_CELL)
   for part_id, chip in chips.items():
     part = chip.part
-    layers, outlines = _layer_map(part.id, result)
+    export, markers = (sources or {}).get(part_id, (None, {}))
+    layers, outlines = _layer_map(part.id, result, export.purposes if export else (0,))
     if part.kind == "interposer":
       # all bumps are drawn here. Everything goes to datatype 0: that is what the simulation tools read.
       drawn = _layers_of(chip.cell)
@@ -395,8 +405,14 @@ def build_layout (assembly, result, chips):
             if key in drawn:
               layers[key] = (layer, 0)
               break
-    own = _read(part.layout, filter=set(layers) or {(-1, -1)})    # a new copy: it is changed here
-    cell = next(c for c in own.cells if c.name == chip.cell.name)
+    if export:
+      for old, new in markers.items():
+        layers[old, 0] = (new, 0)
+      own = _read(export.gds, filter=set(layers) or {(-1, -1)})
+      cell = next((c for c in own.cells if c.name == export.cellname), None) or own.top_level()[0]
+    else:
+      own = _read(part.layout, filter=set(layers) or {(-1, -1)})    # a new copy: it is changed here
+      cell = next(c for c in own.cells if c.name == chip.cell.name)
     cells = [cell] + cell.dependencies(True)
     for c in cells:
       c.remap(layers)
@@ -445,13 +461,22 @@ def _flat (top, area=None, bumps=(), metals=()):
   return new
 
 
-def _simplified (top, result, area=None):
-  """Like _flat(), with simpler shapes, made by gds_prepare_for_EM"""
+def _simplified (top, result, area=None, only=None):
+  """Like _flat(), with simpler shapes, made by gds_prepare_for_EM.
+  Args:
+      only (set): the layer numbers to simplify, None: all of the combined stackup
+  """
   try:
     from gds_simplify_for_em import layers_from_stackup, run_simplify
   except ImportError:
     raise AssemblyError("Simplifying the layout needs gds_prepare_for_EM: pip install gds_prepare_for_EM")
   metals, vias = layers_from_stackup(result.metals)
+  if only is not None:
+    def number (spec):
+      return spec if isinstance(spec, int) else spec[0]
+    metals = [m for m in metals if number(m) in only]
+    vias = [(v, [m for m in above if number(m) in only], [m for m in below if number(m) in only])
+            for v, above, below in vias if number(v) in only]
   new = _flat(top, area, {bump["gds"] for part in result.info.values() for bump in part["bumps"]},
               {m if isinstance(m, int) else m[0] for m in metals})
   with tempfile.TemporaryDirectory() as folder:
@@ -530,13 +555,14 @@ def exported_model (path):
     return ""
 
 
-def _save_layer_names (assembly, result, chips, used, path):
+def _save_layer_names (assembly, result, chips, used, path, markers=None):
   """Write a layer properties file for KLayout: a group for each part, with the names of the combined stackup.
   Only the metals that are connected, the bumps, and the marked area are visible: there, ports are placed. The
   port tool of klayout_em_export takes only the visible layers.
   Args:
       chips (dict): part id -> _Chip, the parts in the layout
       used (set): (layer, datatype) that are in the layout
+      markers (dict): of a thermal layout: group name -> [(layer, name)], the heat source markers, hidden
   """
   materials = {m.name: m.color for m in result.materials.materials}
   material_of = {m.name: m.material for m in result.metals.metals}
@@ -570,6 +596,8 @@ def _save_layer_names (assembly, result, chips, used, path):
       name = bump["name"][len(part_id) + 1:] if bump["name"].startswith(part_id + "_") else bump["name"]
       bumps.setdefault((bump["gds"], 0), (f"{name}  (bumps)", i == 0))
   groups.append(("bumps", [(key, name, BUMP_COLOR, "I1", shown) for key, (name, shown) in bumps.items()]))
+  for group, entries in (markers or {}).items():
+    groups.append((group, [((layer, 0), name, "#ff8080", "I1", False) for layer, name in entries]))
 
   root = ET.Element("layer-properties")
   # klayout_em_export loads a layer file with this mark when the layout is opened
@@ -600,7 +628,36 @@ def stackup_path (path):
   return os.path.splitext(path)[0] + ".xml"
 
 
-def save_layout (assembly, result, path, area=None, simplify=True):
+def thermal_files (path):
+  """The setupThermal file and the thermal map that a thermal save writes next to the layout file"""
+  base = os.path.splitext(path)[0]
+  return base + ".tsimcfg", base + _thermal.MAP_SUFFIX
+
+
+def _previous (path):
+  """The thermal map and .tsimcfg of an earlier thermal save to path, or None"""
+  found = []
+  for name in thermal_files(path)[::-1]:
+    try:
+      with open(name, encoding="utf-8") as f:
+        data = json.load(f)
+      found.append(data if isinstance(data, dict) else None)
+    except (OSError, ValueError):
+      found.append(None)
+  return found
+
+
+def thermal_exports (assembly, parts=None):
+  """part id -> Export of the parts that have a thermal export (all, or those in parts). Only dies: an
+  interposer's export would lose its bumps, which are in no stackup of its own."""
+  exports = {}
+  for part in assembly.parts:
+    if part.thermal_export and part.kind == "die" and (parts is None or part.id in parts):
+      exports[part.id] = _thermal.read_export(part.thermal_export)
+  return exports
+
+
+def save_layout (assembly, result, path, area=None, simplify=True, thermal=False):
   """Write the layout of the assembly, and next to it the stackup that belongs to it, see stackup_path(), and
   the names of its layers for KLayout, see layers_path().
   Args:
@@ -610,6 +667,12 @@ def save_layout (assembly, result, path, area=None, simplify=True):
       area (tuple): x1, y1, x2, y2 in µm: only this part and a small margin, with the dies that are in it.
         None: everything.
       simplify (bool): make the shapes simpler for the simulation
+      thermal (bool): for a thermal model: the dies with a thermal export (Part.thermal_export) come from it, with
+        their heat sources, and <name>.tsimcfg and <name>_thermalmap.json are written too. Only the interposer and
+        the bumps are simplified: the simplifier would change the dies' Activ and heat shapes.
+  Returns:
+      dict of a thermal save, else None: "sources" (part id -> number of heat sources), "without" (dies without a
+        thermal export), "new", "kept", "changed", "gone" (device names, see gds2palace's merge_exports), "notes"
   """
   for part in assembly.parts:
     for mine, new in ((part.layout, path), (part.stackup, stackup_path(path))):
@@ -622,8 +685,18 @@ def save_layout (assembly, result, path, area=None, simplify=True):
              if chip.part.kind == "interposer" or _reaches(chip.outline, window)}
     if not _reaches(chips[assembly.interposer.id].outline, window):
       raise AssemblyError("The marked area is beside the interposer.")
-  library, top = build_layout(assembly, result, chips)
-  flat = _simplified(top, result, window) if simplify else _flat(top, window) if area else None
+  report = sources = markers = None
+  if thermal:
+    report, sources, markers, write_thermal = _thermal_sources(assembly, result, chips, path, window)
+  library, top = build_layout(assembly, result, chips, sources)
+  if thermal:
+    only = {layer["gds"] for layer in result.info[assembly.interposer.id]["layers"]} | {
+        bump["gds"] for info in result.info.values() for bump in info["bumps"]}
+    flat = _simplified(top, result, window, only) if simplify else _flat(top, window)
+    flat.add(gdstk.Polygon(_rectangle(_box([chip.outline for chip in chips.values()])) if not window else
+                           _rectangle((window[:2], window[2:])), layer=write_thermal["outline_layer"]))
+  else:
+    flat = _simplified(top, result, window) if simplify else _flat(top, window) if area else None
   if flat is not None:
     library = gdstk.Library(unit=1e-6, precision=1e-9)
     if area:
@@ -634,4 +707,92 @@ def save_layout (assembly, result, path, area=None, simplify=True):
   except (OSError, RuntimeError) as e:
     raise AssemblyError(f"{path} cannot be written: {e}")
   save_stackup(replace(result, tree=stackup_for(result, chips)), stackup_path(path))
-  _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path))
+  _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path), markers)
+  if thermal:
+    write_thermal["write"]()
+  return report
+
+
+def _thermal_sources (assembly, result, chips, path, window):
+  """The heat sources of a thermal save: (report, sources for build_layout, markers for the layer names,
+  {"outline_layer", "write": function that writes the .tsimcfg and the thermal map})"""
+  from gds2palace.util_thermal_map import assembly_tsimcfg
+  exports = thermal_exports(assembly, chips)
+  problems, notes = [], []
+  missing = _without_thermal_conductivity(assembly, chips)
+  if missing:
+    problems.append(f"For a thermal model, every bump material needs a thermal conductivity. {', '.join(missing)} "
+                    f"{'has' if len(missing) == 1 else 'have'} none: load a material file with "
+                    "thermal_conductivity (Materials, Load material file...)")
+  for part_id, export in exports.items():
+    found, more = _thermal.check_export(chips[part_id].part, chips[part_id].cell.name, export)
+    problems += found
+    notes += more
+  if problems:
+    raise AssemblyError("\n".join(problems))
+  previous_map, previous_tsimcfg = _previous(path)
+  used = set()
+  for part_id in chips:
+    layers, outlines = _layer_map(part_id, result, exports[part_id].purposes if part_id in exports else (0,))
+    used |= {number for number, _ in layers.values()} | set(outlines)
+    info = result.info[part_id]
+    used |= {bump["gds"] for bump in info["bumps"]} | {bump["model_gds"] for bump in info["bumps"]}
+    if info["underfill_layer"] is not None:
+      used.add(info["underfill_layer"])
+  offsets, own = _thermal.marker_offsets(exports, used, previous_map)
+  outline_layer = own + 201
+  merged, rows, merge_report, placed = _thermal.merge(
+      assembly, result, chips, exports, offsets, window, os.path.basename(path), TOP_CELL, previous_map,
+      previous_tsimcfg, folder=os.path.dirname(os.path.abspath(path)))
+  merged["assembly_marker_offset"] = own
+  merged["outline_layer"] = outline_layer
+  sources = {part_id: (exports[part_id], dict(p.layers)) for part_id, p in placed.items()}
+  for part_id, p in placed.items():
+    for m in p.markers:
+      sources[part_id][1][m["export_layer"]] = m["layer"]
+  markers = {"heat sources": [(outline_layer, "outline of the assembly (thermal boundary)")]}
+  for part_id, p in placed.items():
+    markers[f"heat sources ({part_id})"] = [(s["layer"], s.get("instance") or s.get("device")) for s in p.sources] + [
+        (m["layer"], f"your marker {m['export_layer']}") for m in p.markers]
+  purposes = sorted({0} | {d for e in exports.values() for d in e.purposes})
+  tsimcfg = assembly_tsimcfg(previous_tsimcfg, os.path.abspath(path), os.path.abspath(stackup_path(path)), TOP_CELL,
+                             purposes, rows, outline_layer=outline_layer)
+  without = [part.id for part in assembly.dies if part.id in chips and part.id not in exports]
+
+  def write ():
+    for name, data in zip(thermal_files(path), (tsimcfg, merged)):
+      try:
+        with open(name, "w", encoding="utf-8") as f:
+          json.dump(data, f, indent=2)
+      except OSError as e:
+        raise AssemblyError(f"{name} cannot be written: {e}")
+
+  report = dict(sources={part_id: len(p.sources) for part_id, p in placed.items()}, without=without,
+                new=merge_report["new"], kept=merge_report["kept"], changed=merge_report["changed"],
+                gone=merge_report["gone"], notes=notes + merge_report["notes"] + _bump_notes(assembly, chips, exports))
+  return report, sources, markers, {"outline_layer": outline_layer, "write": write}
+
+
+def _without_thermal_conductivity (assembly, chips):
+  """The bump materials (with the underfill) of the placed dies that have no thermal conductivity"""
+  materials = assembly.materials()
+  keys = ("thermal_conductivity", "thermal_conductivity_xy", "thermal_conductivity_z")
+  used = dict.fromkeys(name for die in assembly.dies if die.id in chips for name in assembly.materials_of(die))
+  return [name for name in used if not any((materials.get(name) or {}).get(key) for key in keys)]
+
+
+def _bump_notes (assembly, chips, exports):
+  """Bumps that land on metal the dies' thermal exports don't have (a region export), which their layouts have"""
+  if not exports:
+    return []
+  _, before = _find_bumps(assembly, chips)
+  placed = dict(chips)
+  for part_id, export in exports.items():
+    library = _read(export.gds)
+    cell = next((c for c in library.cells if c.name == export.cellname), None) or library.top_level()[0]
+    chip = copy.copy(chips[part_id])
+    chip.reference = chip.place(cell)
+    chip.keep = library               # the reference needs its library alive
+    placed[part_id] = chip
+  _, after = _find_bumps(assembly, placed)
+  return [f"In the thermal export: {note}" for note in after if note not in before]

@@ -24,14 +24,15 @@ from html import escape
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QFrame,
-    QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem, QToolButton,
-    QVBoxLayout, QWidget)
+    QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout,
+    QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
+    QToolButton, QVBoxLayout, QWidget)
 
 from .. import sketch
 from ..assembly import UNDERFILL, AssemblyError, gds_table, stackup_variables
 
 NO_BUMPS = "no bumps"
+LOAD_MATERIALS = "#load"   # the link at the end of the Materials row
 
 
 def mounting_icon (flipped):
@@ -103,7 +104,7 @@ class PartPanel (QWidget):
     attach = assembly.attach_choices()
     key = (part.id, part.stackup, part.bump, bool(part.flipped), tuple(assembly.bumps()),
            tuple(assembly.materials_of(part)), tuple(attach),
-           assembly.foreign)
+           assembly.foreign, part.thermal_export)
     if key != self._key:
       self._key, self.part_id = key, part.id
       self._build(assembly, part, attach)
@@ -167,9 +168,11 @@ class PartPanel (QWidget):
       self.bump.addItem("Load bump file...", None)
       self.bump.activated.connect(self._choose_bump)
       form.addRow("Bumps", self.bump)
+      form.addRow("Heat sources", self._heat_sources(part))
       names = assembly.materials_of(part)
       if names:
-        self.material_links = QLabel(", ".join(f'<a href="{escape(n)}">{escape(n)}</a>' for n in names))
+        self.material_links = QLabel(", ".join(f'<a href="{escape(n)}">{escape(n)}</a>' for n in names)
+                                     + f' &nbsp;<a href="{LOAD_MATERIALS}">Load material file...</a>')
         self.material_links.setWordWrap(True)
         self.material_links.linkActivated.connect(self.window.edit_material)
         form.addRow("Materials", self.material_links)
@@ -248,6 +251,38 @@ class PartPanel (QWidget):
       self.box.addLayout(row)
     self.box.addStretch(1)
 
+  def _heat_sources (self, part):
+    """The die's thermal export of klayout_em_export, for a thermal model of the assembly"""
+    row = QHBoxLayout()
+    text, tip = "none", ("For a thermal model of the assembly: the die's thermal export from the KLayout plug-in "
+                         "klayout_em_export (Export for Thermal, on the die's own layout)")
+    if part.thermal_export:
+      from ..thermal import read_export
+      try:
+        export = read_export(part.thermal_export)
+        text = f"{os.path.basename(part.thermal_export)} ({len(export.thermal_map.get('sources') or [])})"
+      except AssemblyError as e:
+        text = f"{os.path.basename(part.thermal_export)}: cannot be read"
+        tip = str(e)
+      tip = part.thermal_export + "\n" + tip
+    label = QLabel(text)
+    label.setToolTip(tip)
+    label.setWordWrap(True)
+    choose = QPushButton("Choose")
+    menu = QMenu(choose)
+    menu.addAction("From a thermal export...", self._choose_export)
+    menu.addAction("None", lambda: self._edit(lambda a, p: setattr(p, "thermal_export", "")))
+    choose.setMenu(menu)
+    row.addWidget(label, 1)
+    row.addWidget(choose)
+    return row
+
+  def _choose_export (self):
+    path, _ = QFileDialog.getOpenFileName(self, "Thermal export of the die", self.window._folder(),
+                                          "Thermal maps of klayout_em_export (*_thermalmap.json)")
+    if path:
+      self._edit(lambda a, p: setattr(p, "thermal_export", os.path.abspath(path)))
+
   def _layer_spin (self, tip):
     spin = QSpinBox()
     spin.setRange(0, 65535)
@@ -269,7 +304,8 @@ class PartPanel (QWidget):
       if self.material_links:
         materials = assembly.materials()
         self.material_links.setToolTip("\n".join(
-            f"{n}: {value_text(materials[n]) if n in materials else 'no data yet'}" for n in assembly.materials_of(part)))
+            f"{n}: {value_text(materials[n]) + thermal_text(materials[n]) if n in materials else 'no data yet'}"
+            for n in assembly.materials_of(part)))
       put(self.attach, assembly.attach_of(part), "setCurrentText")
       for spin, layer in zip(self.heights, assembly.bumps().get(part.bump, [])):
         put(spin, layer["height"])
@@ -466,6 +502,17 @@ def _values (data):
 def _number (value):
   """5.96e7 instead of 5.96e+07"""
   return f"{value:.6g}".replace("e+0", "e").replace("e+", "e")
+
+
+def thermal_text (data):
+  """The thermal conductivity of a material, for a thermal model, or "" """
+  values = [data.get(key) for key in ("thermal_conductivity", "thermal_conductivity_xy", "thermal_conductivity_z")]
+  if values[0] is not None and values[1] is None and values[2] is None:
+    return f", {_number(values[0])} W/mK"
+  if values[1] is not None or values[2] is not None:
+    xy, z = (values[0] if v is None else v for v in values[1:])
+    return f", {_number(xy) if xy is not None else '?'} W/mK lateral, {_number(z) if z is not None else '?'} W/mK vertical"
+  return ""
 
 
 def value_text (data):

@@ -106,6 +106,42 @@ all layers left out that the stackup does not use. Everything is on datatype 0.
 [gds_prepare_for_EM](https://github.com/VolkerMuehlhaus/gds_prepare_for_EM) does this. The simulation is then much
 faster.
 
+### Save the layout for a thermal model
+
+For a thermal model of the assembly, the heat sources of the dies come from the dies themselves. In the assembly
+layout, KLayout can't recognise the devices: the layout is flat, and the dies' layers have other numbers. So:
+
+1. **Give the bumps a thermal conductivity**: **Materials > Load material file...**, see
+   [Other bumps](#other-bumps). The save stops with a message as long as a bump material has none.
+2. **Export each die for thermal in KLayout**, on the die's own layout with the die's own stackup (**Export for
+   Thermal** of [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), 0.9.0 or newer). Each
+   device becomes a heat source, with its schematic name if you chose an LVS database. You can load the powers
+   there already.
+3. **Choose the export for the die**: on the die's page, **Heat sources > Choose > From a thermal export...**, and
+   open its `<name>_thermalmap.json`. Two dies of one layout can use the same export.
+4. **Choose File > Save layout and stackup**, and **Layout for: thermal simulation**. Besides the layout, stackup
+   and layer names, this saves `<name>.tsimcfg` for setupThermal and `<name>_thermalmap.json`.
+5. **Click Open in setupThermal.** Choose where the heat leaves the assembly (the boundary on the assembly's
+   outline has no target layer yet), check the powers, and run.
+
+[Example 05](../examples/05_thermal/) shows it step by step, from the die's layout to the temperature of each
+transistor, with files to try it.
+
+The dies with an export are taken from their export, with everything the thermal model needs (the emitter
+windows, the unheated resistor poly), and placed as their layouts are. Their heat sources keep their names, with
+the die in front (`U1.Q1`), and their powers. Only the interposer and the bumps are simplified. A die without an
+export is placed as usual, without heat sources.
+
+Before it saves, the window checks each export: it must be an export of the die's layout and cell, made after its
+last change, with the die's stackup. If not, export the die again. A copy of the files, or a fresh git checkout, is
+fine: the export knows the content of the layout, not only its time. When you save again, powers that you set in
+setupThermal for the assembly are kept, unless the die's own export brings a new power for that device; the window
+lists what changed. A powers file of one die is loaded with the die's name, see
+[thermal_model_files.md](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/blob/main/doc/file_formats/thermal_model_files.md#an-assembly-of-dies-format-2).
+
+A thermal layout is not for EM: it has the heat source markers, and the dies are not simplified. For ports and EM,
+save the layout again for EM simulation.
+
 ### Which file comes from where
 
 <img src="images/files.svg" alt="The files, from KiCad to the S-parameters, and the program that makes each of them" width="850">
@@ -138,7 +174,9 @@ That file has no conductivities. The window knows the usual metals and fills in 
 tin-silver, SAC305, tin-lead or gold-tin, pure tin, gold and indium. It only asks for a material that it does not know.
 
 To see or change a value, click the material under **Materials**. Choose another one from the list, or enter your own
-value.
+value. For a thermal model, the bump materials and the underfill also need a thermal conductivity: choose **Load
+material file...** at the end of the **Materials** row, and open a file with your values (see
+[USAGE.md](USAGE.md#10-thermal-simulation)). Its materials replace those of the same name.
 
 <img src="images/gui_material.png" alt="The list of bump materials" width="500">
 

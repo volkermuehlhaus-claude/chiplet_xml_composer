@@ -70,6 +70,7 @@ class Part:
   position: tuple = None           # where the die is in the .chiplet file, µm, None = nowhere yet
   rotation: float = 0.0            # in degrees
   anchor: str = "bbox_center"      # the point of the die that is there: "bbox_center" or "gds_origin"
+  thermal_export: str = ""         # a die's thermal export from klayout_em_export (<name>_thermalmap.json), "" = none
 
 
 @dataclass
@@ -783,6 +784,8 @@ class Assembly:
       comp = next((c for c in self.document.get("components") or [] if c.get("id") == p.id), {})
       if p.layout and not (comp.get("layout") and _same_file(_layout_path(comp, folder), p.layout)):
         parts[p.id]["layout"] = _relative(p.layout, folder)
+      if p.thermal_export:
+        parts[p.id]["thermal_export"] = _relative(p.thermal_export, folder)
     data = {"description": "Settings of chiplet_xml_composer for the .chiplet file next to it",
             "version": SETTINGS_VERSION, "made_here": not self.foreign, "parts": parts}
     for key in ("bump_file", "material_file"):
@@ -808,6 +811,7 @@ class Assembly:
       part.underfill_layer = int(entry.get("underfill_layer", 0))
       part.outline_layer = int(entry.get("outline_layer", DEFAULT_OUTLINE_LAYER))
       part.layout = _absolute(entry.get("layout", ""), folder) or part.layout
+      part.thermal_export = _absolute(entry.get("thermal_export", ""), folder)
       if part.stackup and part.technology:
         known.setdefault(part.technology, part.stackup)
     for part in self.parts:         # a die that was added in KiCad

@@ -1,0 +1,70 @@
+{
+    "application": "setupThermal",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0,
+            20
+        ],
+        "GdsFile": "T582_die_thermal.gds",
+        "SubstrateFile": "../../../../test_data/SG13G2_die.xml",
+        "cellname": "T582_BEOL_D1_300u"
+    },
+    "thermal": [
+        {
+            "source_layernum": 202,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 203,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 204,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 205,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 206,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 207,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 208,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 209,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 201,
+            "target_layername": "",
+            "type": "constanttemp",
+            "temp": 300.0
+        }
+    ]
+}

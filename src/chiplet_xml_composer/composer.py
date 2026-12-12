@@ -1014,13 +1014,14 @@ def _part_info (base_root, dielectrics_list, metals_list, outline_layer):
                        datatype=datatype))
   outlines = {outline_layer if d.gdsboundary is None else stackup_reader.split_layer_id(d.gdsboundary)[0]
               for d in dielectrics_list.dielectrics} - {None}
-  derived = [dict(name=el.get("Name"), gds=int(el.get("Layer")), operands=[(int(o.get("Layer")), int(o.get("Layer")))
-                                                 for o in el.findall("Operand")])
+  derived = [dict(source=el.get("Name"), name=el.get("Name"), gds=int(el.get("Layer")),
+                  operands=[(int(o.get("Layer")), int(o.get("Layer"))) for o in el.findall("Operand")])
              for el in base_root.findall("./ELayers/DerivedLayers/DerivedLayer")]
+  tables = {t.get("Name"): t.get("Name") for t in base_root.findall("./Tables/Table")}
   return dict(type="interposer", gds_offset=0, attach=None,
               dielectrics=[dict(source=d.name, name=d.name) for d in dielectrics_list.dielectrics],
               layers=layers, derived=derived, outlines=[(n, n) for n in sorted(outlines)],
-              bondline=None, underfill_layer=None, bumps=[])
+              bondline=None, underfill_layer=None, bumps=[], tables=tables)
 
 
 def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
@@ -1073,8 +1074,9 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         "type" ("interposer" or "die"), "gds_offset", "attach" (Dielectric it sits on),
         "dielectrics" and "layers" (lists of dicts: "source" = name in the part's own stackup,
         "name" = name in the combined file, and for layers "source_gds", "gds", "datatype"),
-        "derived" (derived layers: "name", "gds" = their number, "operands" as (source_gds, gds)
-        pairs),
+        "derived" (derived layers: "source" = name in the part's own stackup, "name", "gds" = their
+        number, "operands" as (source_gds, gds) pairs), "tables" (thermal tables: name in the part's
+        own stackup -> name in the combined file),
         "outlines" (outline GDS layers as (source_gds, gds) pairs), "bondline" (name of the
         underfill Dielectric or None), "underfill_layer", "bumps" (list of dicts "name",
         "material", "gds" = the number in the layout, "datatype", "model_gds" = the number of its
@@ -1244,7 +1246,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
 
     part = info[component_id] = dict(type="die", gds_offset=gds_offset, attach=attach_point,
                                      dielectrics=[], layers=[], derived=[], outlines=[],
-                                     bondline=None, underfill_layer=None, bumps=[])
+                                     bondline=None, underfill_layer=None, bumps=[], tables={})
 
     # ---- connection stack: bridging Dielectric + one real via Layer per bump/pillar layer ----
     connection_id = die.get("connection")
@@ -1392,6 +1394,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
       base_root.insert(comment_index, ET.Comment(text))
       comment_index += 1
     table_renames = _merge_thermal_tables(base_root, chip_root, chip_variables, table_points)
+    part["tables"] = dict(table_renames)
 
     # ---- Materials: copy every Material this chiplet defines, renaming on collision, with its
     #      "="-expressions resolved (this chiplet's Variables are not copied) and its
@@ -1493,14 +1496,15 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         new_el = copy.deepcopy(dl_el)
         for el in new_el.iter():
           _resolve_expressions(el, chip_variables)
-        new_el.set("Name", renamer.rename_layer(new_el.get("Name")))
+        source_name = new_el.get("Name")
+        new_el.set("Name", renamer.rename_layer(source_name))
         new_el.set("Layer", str(int(new_el.get("Layer")) + gds_offset))
         operands = []
         for operand_el in new_el.findall("Operand"):
           number = int(operand_el.get("Layer"))
           operand_el.set("Layer", str(number + gds_offset))
           operands.append((number, number + gds_offset))
-        part["derived"].append(dict(name=new_el.get("Name"), gds=int(new_el.get("Layer")),
+        part["derived"].append(dict(source=source_name, name=new_el.get("Name"), gds=int(new_el.get("Layer")),
                                     operands=operands))
         base_derived_el.append(new_el)
 

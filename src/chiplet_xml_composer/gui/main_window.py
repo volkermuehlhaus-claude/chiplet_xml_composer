@@ -30,7 +30,7 @@ from .. import __version__, layout, sketch
 from ..assembly import Assembly, AssemblyError, save_stackup, shipped_stackups
 from . import klayout
 from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog
-from .panels import GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
+from .panels import LOAD_MATERIALS, GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
 from .scene_view import ADD, SceneView
 
 TITLE = "Chiplet stackup composer"
@@ -312,8 +312,19 @@ class MainWindow (QMainWindow):
     else:
       self.refresh()
 
+  def load_material_file (self):
+    path, _ = QFileDialog.getOpenFileName(self, "Bump materials (connection_materials.json)", self._folder(),
+                                          "Material files (*.json)")
+    if path:
+      self.edit(lambda a: a.load_material_file(path))
+    else:
+      self.refresh()
+
   def edit_material (self, name):
     """Ask for the data of a bump material"""
+    if name == LOAD_MATERIALS:
+      self.load_material_file()
+      return
     dialog = MaterialDialog(self, name, self.assembly.materials())
     if dialog.exec() and dialog.changed():
       data = dialog.data()
@@ -623,9 +634,11 @@ class MainWindow (QMainWindow):
         string: its path, or ""
     """
     area = self.assembly.layout_area
-    dialog = SaveLayoutDialog(self, area)
+    exports = sum(bool(p.thermal_export) for p in self.assembly.dies)
+    dialog = SaveLayoutDialog(self, area, exports)
     if not dialog.exec():
       return ""
+    thermal = dialog.thermal.isChecked()
     start = self.saved_layout or (os.path.splitext(self.assembly.path)[0] + "_layout.gds" if self.assembly.path
                                   else os.path.join(self._folder(), "layout.gds"))
     path, _ = QFileDialog.getSaveFileName(self, "Save layout and stackup", start, LAYOUT_FILES)
@@ -642,14 +655,21 @@ class MainWindow (QMainWindow):
                   f"Replace it?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
         return ""
     assembly, result, simplify = copy.deepcopy(self.assembly), self.result, dialog.simplify.isChecked()
+    report = []
     try:
-      self.run_long("Saving the layout...", lambda: layout.save_layout(assembly, result, path, area, simplify))
+      self.run_long("Saving the layout...", lambda: report.append(
+          layout.save_layout(assembly, result, path, area, simplify, thermal)))
     except AssemblyError as e:
       self.show_error(str(e))
       return ""
-    self.saved_layout, self.layout_state = path, self._layout_state()
+    # a thermal layout has heat source markers and dies as exported: not the layout for ports and EM
+    self.saved_layout, self.layout_state = (path, None) if thermal else (path, self._layout_state())
     self.statusBar().showMessage(f"Saved {path}, {os.path.basename(stackup)} and {os.path.basename(layout.layers_path(path))}", 8000)
     self.refresh()
+    if thermal:
+      if NextStepDialog(self, path, report[0]).exec():
+        self.start(sys.executable, ["-m", "setupEM.setupThermal", "-simcfg", layout.thermal_files(path)[0]])
+      return path
     if NextStepDialog(self, path).exec():
       self.open_in_klayout()
     return path

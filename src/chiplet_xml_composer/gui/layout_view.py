@@ -17,12 +17,13 @@
 # The Layout tab: the assembly from above, where the area to simulate is marked with the mouse.
 
 import os
+from html import escape
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 from PySide6.QtWidgets import (
     QCheckBox, QDialog, QDialogButtonBox, QFrame, QGraphicsPathItem, QGraphicsRectItem, QGraphicsScene,
-    QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget)
+    QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QLabel, QPushButton, QRadioButton, QVBoxLayout, QWidget)
 
 from .. import layout, sketch
 from ..assembly import AssemblyError
@@ -309,11 +310,23 @@ class LayoutPanel (QWidget):
 class SaveLayoutDialog (QDialog):
   """What to save"""
 
-  def __init__ (self, parent, area):
+  def __init__ (self, parent, area, exports=0):
+    """exports: the number of dies with a thermal export"""
     super().__init__(parent)
     self.setWindowTitle("Save layout and stackup")
     self.setMinimumWidth(440)
     box = QVBoxLayout(self)
+    box.addWidget(QLabel("<b>Layout for</b>"))
+    self.em = QRadioButton("EM simulation")
+    self.thermal = QRadioButton("thermal simulation, with the heat sources of the dies")
+    self.em.setChecked(True)
+    self.thermal.setEnabled(exports > 0)
+    self.thermal.setToolTip("The dies' heat sources come from their thermal exports of the KLayout plug-in: choose "
+                            "them under Heat sources of each die" if not exports else
+                            f"{exports} die(s) with a thermal export: their devices become heat sources, with their "
+                            "names and powers")
+    box.addWidget(self.em)
+    box.addWidget(self.thermal)
     text = QLabel((f"This saves the marked area, <b>{area_text(area)}</b>, " if area else
                    "This saves <b>everything</b> (to save only a part, drag a rectangle in the Layout tab) ")
                   + "as three files that belong together:"
@@ -341,14 +354,32 @@ class SaveLayoutDialog (QDialog):
 PLUGIN = "https://github.com/VolkerMuehlhaus/klayout_em_export"
 
 
+def thermal_summary (report):
+  """The result of a thermal save, as text for the user"""
+  lines = [", ".join(f"{part}: {n} heat source(s)" for part, n in report["sources"].items()) or "no heat sources"]
+  if report["without"]:
+    lines.append(f"No thermal export, so no heat sources: {', '.join(report['without'])}")
+  if report["changed"]:
+    lines.append(f"Power from the die's new export: {', '.join(report['changed'])}")
+  if report["kept"]:
+    lines.append(f"Power kept from the last save: {len(report['kept'])} heat source(s)")
+  if report["gone"]:
+    lines.append(f"No longer in the assembly: {', '.join(report['gone'])}")
+  return lines + report["notes"]
+
+
 class NextStepDialog (QDialog):
   """After saving: what to do next"""
 
-  def __init__ (self, parent, path):
+  def __init__ (self, parent, path, report=None):
+    """report: of a thermal save (layout.save_layout), else None"""
     super().__init__(parent)
     self.setWindowTitle("Saved")
     self.setMinimumWidth(460)
     box = QVBoxLayout(self)
+    if report is not None:
+      self._thermal(box, path, report)
+      return
     text = QLabel("<b>Next: add the ports, in KLayout</b>"
                   "<ol><li>Press <b>EM Port</b>, and place a port at each end of your connection.</li>"
                   "<li>Press <b>Export for EM</b>. Then setupEM opens with your model, ready to simulate.</li></ol>")
@@ -363,6 +394,30 @@ class NextStepDialog (QDialog):
     box.addWidget(text)
     buttons = QDialogButtonBox()
     buttons.addButton("Open in KLayout", QDialogButtonBox.AcceptRole).setDefault(True)
+    buttons.addButton("Close", QDialogButtonBox.RejectRole)
+    buttons.accepted.connect(self.accept)
+    buttons.rejected.connect(self.reject)
+    box.addWidget(buttons)
+
+  def _thermal (self, box, path, report):
+    text = QLabel("<b>Next: the thermal model, in setupThermal</b>"
+                  "<ol><li>Choose where the heat leaves the assembly: the boundary on the assembly's outline has no "
+                  "target layer yet (e.g. the interposer's backside).</li>"
+                  "<li>Check the powers, or load them from your circuit simulation (Load powers...).</li>"
+                  "<li>Create the model and run it.</li></ol>")
+    text.setWordWrap(True)
+    box.addWidget(text)
+    summary = QLabel("<br>".join(escape(line) for line in thermal_summary(report)))
+    summary.setWordWrap(True)
+    summary.setStyleSheet("color: #6b7785;")
+    box.addWidget(summary)
+    folder, name = os.path.split(os.path.abspath(path))
+    where = QLabel(f"Your model: {os.path.splitext(name)[0]}.tsimcfg in {folder}")
+    where.setWordWrap(True)
+    where.setStyleSheet("color: #6b7785;")
+    box.addWidget(where)
+    buttons = QDialogButtonBox()
+    buttons.addButton("Open in setupThermal", QDialogButtonBox.AcceptRole).setDefault(True)
     buttons.addButton("Close", QDialogButtonBox.RejectRole)
     buttons.accepted.connect(self.accept)
     buttons.rejected.connect(self.reject)

@@ -441,6 +441,41 @@ Both checks are already shipped, unmodified, in gds2palace's Stackup Editor. The
 checks a user would see opening the output there. Printing them immediately means a scripted or
 CI use of this tool never needs to open a GUI to know whether the result is clean.
 
+## Heat sources of the dies
+
+A thermal model of an assembly needs the dies' devices as heat sources. The assembly layout can't give them: the
+KLayout plug-in recognises a device by its cell name, its labels and the PDK's helper layers on their native
+numbers, and the assembly layout is flat, without labels, with only the stackup's layers on shifted numbers.
+Making the plug-in read that layout would mean teaching it, in many places, about offsets, prefixes and flipped z
+order, and the LVS names and pcell parameters would still be lost.
+
+So each tool works in one frame, and only the composer says where a die sits:
+
+- The plug-in exports each die for thermal on its own layout, where everything works (live pcells, LVS names,
+  powers). Its thermal map records the layout it was made from (`source`, with the file's SHA-256: a copy or a git
+  checkout gives the file a new time, but the same hash).
+- gds2palace, which owns the thermal map and `.tsimcfg` formats, moves an export into another frame
+  (`util_thermal_map.place_export`) and merges several (`merge_exports`). Every key of these files has a kind
+  (marker layer, layer name, coordinates, device name, plain), and a key it does not know is refused, so a new key
+  of the plug-in can't slip through untranslated.
+- The composer (`thermal.py`, `layout.save_layout(thermal=True)`) gives what only it knows: each die's placement
+  (that of its layout, `_Chip`), its layer and table names in the combined stackup (`info`: `layers`, `derived`
+  with their `source` names, `tables`), and a block of marker layers per die. The blocks start at multiples of 1000
+  above every other number of the layout, so a marker is never a port (201..299) or the marked area (800), and a die
+  keeps its block when another die changes.
+
+The die's geometry comes from its export, not its layout: only the export has the emitter windows on `Cont`, the
+unheated resistor poly and `Activ.mask` (datatype 20, read through the export's `purpose`). The bumps are checked
+against it too: a region export may lack the pad a bump lands on. The simplifier leaves the dies alone in a thermal
+save; it would fill small openings in `Activ` and change the heat shapes.
+
+Powers follow a three-way rule (gds2palace): a new device gets its export's power, an unchanged export power keeps
+the assembly's, and a changed export power replaces it. Coarse device models work on the renamed layers through
+the part's `layer_names`.
+
+EM is different: device ports in an assembly's EM model would be too many (about 99 ports per model), so an
+assembly with active devices is simulated split at the bumps, see gds2palace's example `chiplet_split_at_pillars`.
+
 ## Known v1 limitations
 
 - The command line reads no GDSII geometry, and ignores `position`, `rotation`, and `anchor`. See
@@ -450,7 +485,9 @@ CI use of this tool never needs to open a GUI to know whether the result is clea
   and no support for multiple interposers.
 - `type: substrate` is not modeled at all.
 - `type: die_array` is treated as a single instance. The array isn't expanded, since there's no
-  XY placement to expand it across.
+  XY placement to expand it across. It has no place in the layout, so it gets no heat sources.
+- A die's heat sources keep their footprints for coarse thermal models only when the die is turned by a multiple
+  of 90 degrees. An interposer can't bring a thermal export (its bumps are in no stackup of its own).
 - A connection-stack via is a single `Boundary=`-restricted Layer per bump/pillar type. It is
   not real per-bump-position geometry. `diameter` and pad pitch/positions are not used. This is
   a uniform approximation, not a literal instance-per-bump layout.

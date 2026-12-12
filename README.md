@@ -71,7 +71,7 @@ chiplet_xml_composer \
     -o combined.xml
 ```
 
-Version 0.4.2. The installation needs Python and takes care of `gds2palace` (0.15.0 or newer) and IHP's
+Version 0.5.0: thermal models of an assembly with the heat sources of its dies. The installation needs Python and takes care of `gds2palace` (0.16.0 or newer) and IHP's
 `.chiplet` reader. The window also needs [setupEM](https://github.com/VolkerMuehlhaus/setupEM); without it,
 `pip install -e .` is enough.
 
@@ -80,22 +80,31 @@ Version 0.4.2. The installation needs Python and takes care of `gds2palace` (0.1
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="examples/01_direct_bond/"><img src="examples/01_direct_bond/model_3d.png" alt="Example 01 Direct bond" width="400"></a><br>
+<a href="examples/01_direct_bond/"><img src="examples/images/01_direct_bond.png" alt="Example 01 Direct bond" width="400"></a><br>
 <b><a href="examples/01_direct_bond/">01 Direct bond</a></b>: a die face up on the interposer
 </td>
 <td width="50%" valign="top">
-<a href="examples/02_flip_chip_cupillar/"><img src="examples/02_flip_chip_cupillar/model_3d.png" alt="Example 02 Flip chip" width="400"></a><br>
+<a href="examples/02_flip_chip_cupillar/"><img src="examples/images/02_flip_chip_cupillar.png" alt="Example 02 Flip chip" width="400"></a><br>
 <b><a href="examples/02_flip_chip_cupillar/">02 Flip chip</a></b>: a die face down on copper pillars
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="examples/03_two_dies/"><img src="examples/03_two_dies/model_3d.png" alt="Example 03 Two dies" width="400"></a><br>
+<a href="examples/03_two_dies/"><img src="examples/images/03_two_dies.png" alt="Example 03 Two dies" width="400"></a><br>
 <b><a href="examples/03_two_dies/">03 Two dies</a></b>: a connection from chip to chip
 </td>
 <td width="50%" valign="top">
-<a href="examples/04_from_kicad/"><img src="examples/04_from_kicad/images/7_model.png" alt="Example 04 From KiCad" width="400"></a><br>
-<b><a href="examples/04_from_kicad/">04 From KiCad</a></b>: step by step from a KiCad export to the simulation model, with pictures
+<a href="examples/04_from_kicad/"><img src="examples/images/04_from_kicad.png" alt="Example 04 From KiCad" width="400"></a><br>
+<b><a href="examples/04_from_kicad/">04 From KiCad</a></b>: step by step from a KiCad export to an EM model, with pictures
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="examples/05_thermal/"><img src="examples/images/05_thermal.png" alt="Example 05 Thermal" width="400"></a><br>
+<b><a href="examples/05_thermal/">05 Thermal</a></b>: step by step to the temperature of each transistor of a die, solved with Elmer
+</td>
+<td width="50%" valign="middle" align="center">
+<b><a href="examples/">All examples</a></b>, with what each one shows
 </td>
 </tr>
 </table>

@@ -250,7 +250,14 @@ add their `thermal_conductivity` (W/mK) to the bump materials file. For example,
 }
 ```
 
-The file we ship does not have these values, because we have no reliable source for them.
+The file we ship does not have these values, because we have no reliable source for them. In the window, open your
+file with **Materials > Load material file...** on a die's page; on the command line, give it with
+`--connection-materials`. A thermal save of the layout stops as long as a bump material has no thermal
+conductivity. [Example 05](../examples/05_thermal/) has such a file, with best guesses and their sources.
+
+The heat sources of the dies come from each die's own thermal export in KLayout: the window places these exports
+in the assembly and merges their heat sources, names and powers into one setupThermal file. See
+[Save the layout for a thermal model](GUI.md#save-the-layout-for-a-thermal-model).
 
 ## 11. If something goes wrong
 

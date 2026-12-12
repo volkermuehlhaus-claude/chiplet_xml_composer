@@ -1,0 +1,5 @@
+# the Elmer model and its result (90 MB): make_example_05.py rebuilds them
+finished/elmer_model/
+# what you make when you try the example
+t582_assembly/outputs/*_thermal*
+*.settings.json

@@ -457,3 +457,48 @@ def test_layout(window, monkeypatch, tmp_path):
     answer(monkeypatch, "getOpenFileName", gone + "x")
     p.choose.click()
     assert p.choose.isHidden() and p.save.isEnabled() and all(d.layout.endswith("x") for d in w.assembly.dies)
+
+
+def test_thermal_layout(window, monkeypatch, tmp_path):
+    """A die's thermal export chosen in its panel, the layout saved for thermal, setupThermal opened."""
+    from test_thermal import export, material_file
+    from chiplet_xml_composer.gui.panels import LOAD_MATERIALS
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    shown = []
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: shown.append(self.thermal.isEnabled()) or 0)
+    w.save_layout()
+    assert shown.pop() is False                          # no die has a thermal export yet
+
+    path = export(tmp_path)
+    w.select("U1")
+    answer(monkeypatch, "getOpenFileName", path)
+    w.panel._choose_export()
+    assert w.assembly.part("U1").thermal_export == os.path.abspath(path) and not w.errors
+    assert any("die_thermal_thermalmap.json (2)" in label.text() for label in w.panel.findChildren(QLabel))
+    w.undo()
+    assert not w.assembly.part("U1").thermal_export
+    w.redo()
+
+    out = os.path.join(str(tmp_path), "thermal.gds")
+    answer(monkeypatch, "getSaveFileName", out)
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: self.thermal.setChecked(True) or 1)
+    texts, started = [], []
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: texts.append(
+        " ".join(label.text() for label in self.findChildren(QLabel))) or 1)
+    w.start = lambda program, args: bool(started.append(args)) or True
+    w.save_layout()
+    assert "needs a thermal conductivity" in w.errors.pop() and not texts      # the bumps have none yet
+
+    answer(monkeypatch, "getOpenFileName", material_file(tmp_path))                # Materials: Load material file...
+    w.select("U1")
+    assert LOAD_MATERIALS in w.panel.material_links.text()
+    w.panel.material_links.linkActivated.emit(LOAD_MATERIALS)
+    assert "W/mK" in w.panel.material_links.toolTip()
+    answer(monkeypatch, "getSaveFileName", out)
+    assert w.save_layout() == out and not w.errors
+    assert "setupThermal" in texts[0] and "U1: 2 heat source(s)" in texts[0] and "U2" in texts[0]
+    assert started == [["-m", "setupEM.setupThermal", "-simcfg", os.path.join(str(tmp_path), "thermal.tsimcfg")]]
+    assert w.current_layout() == ""                      # not a layout for ports and EM
