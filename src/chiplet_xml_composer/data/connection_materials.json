@@ -9,9 +9,9 @@
     },
     "SnAgSolder": {
       "type": "Conductor",
-      "conductivity": 7400000.0,
+      "conductivity": 8130000.0,
       "color": "c0c0c0",
-      "source": "Within the published resistivity range for SAC305 (Sn96.5/Ag3.0/Cu0.5) solder, 13.0-14.5 uOhm*cm -> 6.9e6-7.7e6 S/m. See https://us.rs-online.com/m/d/8d9ef1f686bf70839a288bf4fd8e669e.pdf and https://www.researchgate.net/figure/Electrical-resistivity-of-SAC305-solder-alloy-with-different-surface-finish_fig4_338055862"
+      "source": "Tin-silver solder cap, taken as Sn-3.5Ag. NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 12.3 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
     },
     "Underfill": {
       "label": "Epoxy underfill",
@@ -41,9 +41,9 @@
       "label": "Tin-silver-copper solder, SAC305",
       "also": ["Sn96.5Ag3.0Cu0.5", "Sn-3.0Ag-0.5Cu"],
       "type": "Conductor",
-      "conductivity": 7400000.0,
+      "conductivity": 7690000.0,
       "color": "c0c0c0",
-      "source": "Within the published resistivity range for SAC305 (Sn96.5/Ag3.0/Cu0.5) solder, 13.0-14.5 uOhm*cm -> 6.9e6-7.7e6 S/m. See https://us.rs-online.com/m/d/8d9ef1f686bf70839a288bf4fd8e669e.pdf and https://www.researchgate.net/figure/Electrical-resistivity-of-SAC305-solder-alloy-with-different-surface-finish_fig4_338055862"
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 13 uOhm*cm for Sn-3.8Ag-0.7Cu, the closest tin-silver-copper alloy in the table (SAC305 is Sn-3.0Ag-0.5Cu). https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf"
     },
     "SnPb": {
       "label": "Tin-lead solder, Sn-37Pb",

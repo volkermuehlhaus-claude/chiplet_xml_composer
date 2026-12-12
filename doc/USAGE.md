@@ -190,8 +190,10 @@ In the example, the bump is 28 µm copper plus 16 µm solder, so the bottom of t
 above the top metal. The underfill is a little thinner, because the bump stands in the opening of
 the interposer's passivation.
 
-IHP gives solder heights **before** reflow. In the finished assembly the solder is flatter, so the
-real distance is smaller. If you know it, change the height in the bump file.
+IHP gives solder heights **before** reflow, as plated. The SG13G2 layout rules (section 6.9.2) say
+that reflow makes the SnAg cap of a copper pillar 1.4 to 1.7 times as high: the 16 µm cap of the
+example becomes 22 to 27 µm. The height after the die is joined to the interposer is not given. If you
+know it, change the height in the bump file.
 
 If the metal sticks out of the die, as on a circuit board, the bump ends on that metal.
 

@@ -208,7 +208,7 @@ def test_list_of_materials(app):
     dialog = MaterialDialog(None, "Mystery", materials)
     names = [dialog.list.itemData(i) for i in range(dialog.list.count())]
     assert names[0] is None and {"Cu", "SnAg", "SAC305", "SnPb", "Au"} <= set(names)
-    assert not {"CuPillar", "SnAgSolder", "Underfill", "Air"} & set(names)    # the same as Cu and SAC305; no metals
+    assert not {"CuPillar", "SnAgSolder", "Underfill", "Air"} & set(names)    # the same as Cu and SnAg; no metals
     dialog.list.setCurrentIndex(names.index("SnAg"))
     data = dialog.data()
     assert data["conductivity"] == materials["SnAg"]["conductivity"] and "NIST" in data["source"] and "label" not in data
