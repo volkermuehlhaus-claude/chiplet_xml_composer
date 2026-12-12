@@ -908,6 +908,71 @@ def _ensure_connection_material (base_materials_el, renamer, connection_material
   added_material_names.add(material_name)
 
 
+# What of a die's stackup comes into the combined file, per element: the attributes that come through, or "*"
+# for an element that is copied whole, with everything in it. A die's Dielectrics and Layers are written anew
+# (renamed, renumbered, placed on the interposer), so only what is listed here comes through. Everything
+# that gds2palace reads (stackup_reader.KNOWN_ATTRIBUTES) must be here: tests/test_composer.py checks it.
+# Whatever else a die's stackup has is not in the combined file: _left_out_of_die() names it.
+DIE_CONTENT = {
+  "Stackup": ("schemaVersion",),                 # the combined file gets the version it needs
+  "Variables": (),                               # resolved: the die's numbers are written, and a
+  "Variable": ("Name", "Value", "Type", "Min", "Max", "Step", "List", "Description"),   # comment has the values
+  "Materials": (),
+  "Material": "*",                               # expressions resolved, renamed on a collision
+  "Tables": (),
+  "Table": "*",
+  "Point": "*",
+  "ELayers": ("LengthUnit",),                    # gds2palace reads no unit: the interposer's applies
+  "Dielectrics": (),
+  "Dielectric": ("Name", "Material", "Thickness", "Zmin", "Zmax", "Reference", "ReferenceEdge", "Boundary",
+                 "BoundaryDatatype", "Priority"),
+  "Layers": (),
+  "Layer": ("Name", "Type", "Material", "Layer", "Datatype", "Zmin", "Zmax", "Reference", "ReferenceEdge",
+            "Priority"),
+  "Substrate": ("Offset",),                      # built into the heights
+  "DerivedLayers": (),
+  "DerivedLayer": "*",                           # GDS layer numbers shifted
+  "Operand": "*",
+}
+
+
+def _left_out_of_die (root):
+  """What of a die's stackup is not in the combined file.
+  Args:
+      root (xml.etree.ElementTree.Element): the die's own <Stackup>
+  Returns:
+      (list of string, list of string): what gds2palace does not read either, and what it reads but this
+        tool does not carry over (a newer gds2palace than this tool knows)
+  """
+  known = stackup_reader.KNOWN_ATTRIBUTES
+  unread, not_carried = [], []
+
+  def visit (el):
+    label = f'{el.tag} "{el.get("Name")}"' if el.get("Name") is not None else f"<{el.tag}>"
+    carried = DIE_CONTENT.get(el.tag)
+    if carried is None:
+      (unread if el.tag not in known else not_carried).append(f"the element {label}")
+      return
+    if carried == "*":
+      return
+    for key in el.attrib:
+      if key not in carried:
+        (unread if key not in known.get(el.tag, ()) else not_carried).append(f"the attribute {key} of {label}")
+    for child in el:
+      if isinstance(child.tag, str):          # not a comment
+        visit(child)
+
+  visit(root)
+  return unread, not_carried
+
+
+def _listed (items, most=4):
+  """a, b and c; or a, b, c, d and 3 more"""
+  if len(items) > most:
+    return ", ".join(items[:most]) + f" and {len(items) - most} more"
+  return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
 # a Material's thermal table references: the plain one and one per direction (gds2palace stackup reader 1.11.0)
 _TABLE_ATTRIBUTES = ["ThermalConductivityTable"] + [f"ThermalConductivityTable.{suffix}"
                                                     for suffix in stackup_reader.DIRECTION_SUFFIXES]
@@ -1132,6 +1197,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
   base_dielectrics_el = base_root.find("./ELayers/Dielectrics")
   base_layers_el = base_root.find("./ELayers/Layers")
   base_materials_el = base_root.find("./Materials")
+  left_out = {}       # stackup file -> (its dies, what of it is not in the combined file)
 
   for die in die_components:
     component_id = die["id"]
@@ -1146,6 +1212,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
     outline_layer = outline_layers.get(component_id)
     renamer.start_chiplet(chip_root, outline_layer)
     gds_offset = renamer.gds_layer_offset()
+    left_out.setdefault(stackup_path_for(die), ([], _left_out_of_die(chip_root)))[0].append(component_id)
 
     # ---- read and preprocess this chiplet's own resolved stackup ----
     _, chip_dielectrics, chip_metals = stackup_reader.parse_substrate(chip_root)
@@ -1436,6 +1503,17 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         part["derived"].append(dict(name=new_el.get("Name"), gds=int(new_el.get("Layer")),
                                     operands=operands))
         base_derived_el.append(new_el)
+
+  for path, (die_ids, (unread, not_carried)) in left_out.items():
+    dies = ", ".join(die_ids)
+    if not_carried:
+      warnings.append(f"{dies}: {os.path.basename(path)} has {_listed(not_carried)}, which gds2palace reads, but "
+                      f"this version of chiplet_xml_composer does not carry into the combined stackup. Update "
+                      f"chiplet_xml_composer")
+    if unread:
+      warnings.append(f"{dies}: {os.path.basename(path)} has {_listed(unread)}. gds2palace does not read "
+                      f"{'it' if len(unread) == 1 else 'them'}, and the combined stackup leaves "
+                      f"{'it' if len(unread) == 1 else 'them'} out")
 
   _raise_schema_version(base_root)
   _check_interposer_unchanged(base_root, interposer_heights)

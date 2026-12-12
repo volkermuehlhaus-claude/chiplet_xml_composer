@@ -377,6 +377,23 @@ This holds regardless of how the element was originally positioned. Building a b
 bottom-to-top chain from that resolved data is simpler. It is also strictly more robust. It
 does not depend on the original XML's own Reference graph at all.
 
+## What of a die's stackup comes through
+
+The interposer's file is the start of the combined file, so all of it stays, also what
+gds2palace does not read. A die's file is different:
+
+- Its `<Material>`s, thermal `<Table>`s and `<DerivedLayer>`s are copied whole.
+- Its `<Dielectric>`s and `<Layer>`s are written anew, with the attributes that gds2palace reads:
+  name, material, heights, outline, datatype, priority.
+- Its `<Variables>` are resolved (see above).
+- Anything else in it is left out: attributes and elements that gds2palace does not read either.
+
+`composer.DIE_CONTENT` lists what comes through. When a die's file has more, the composer warns and
+names it; the window shows this in the bottom line. A test checks that `DIE_CONTENT` covers
+everything that gds2palace reads (`stackup_reader.KNOWN_ATTRIBUTES`). When a new gds2palace version
+reads a new attribute, that test fails until the composer carries it over. Until then, a newer
+gds2palace with an older composer gives a warning that names the attribute.
+
 ## Chiplet detection: branch points, not just attachments
 
 `detect_chiplet_groups()`, in `gds2palace.stackup_reader`, defines a "chiplet" in a specific

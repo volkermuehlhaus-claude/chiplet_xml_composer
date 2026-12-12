@@ -329,6 +329,52 @@ def test_priority_is_kept(tmp_path):
     assert root.get("schemaVersion") == "3.2"
 
 
+def test_die_content_covers_what_gds2palace_reads():
+    """A die's Dielectrics and Layers are written anew: every attribute that gds2palace reads must come through.
+       When this fails, gds2palace knows something new: carry it over in compose() and add it to DIE_CONTENT."""
+    for tag, attributes in stackup_reader.KNOWN_ATTRIBUTES.items():
+        carried = composer.DIE_CONTENT.get(tag)
+        assert carried is not None, f"<{tag}> of a die stackup is not carried into the combined stackup"
+        if carried != "*":
+            missing = sorted(set(attributes) - set(carried))
+            assert not missing, f"{missing} of a die's <{tag}> are not carried into the combined stackup"
+
+
+def test_what_a_die_stackup_loses_is_named(tmp_path, monkeypatch):
+    die = ET.parse(DIE)
+    droot = die.getroot()
+    next(l for l in droot.iter("Layer") if l.get("Name") == "TopMetal2").set("Note", "mine")
+    material = next(droot.iter("Material"))
+    material.set("Note", "kept")
+    ET.SubElement(droot, "Simulation", Mode="x")
+    die_path = os.path.join(str(tmp_path), "die.xml")
+    die.write(die_path)
+    interposer = ET.parse(INTERPOSER)
+    ET.SubElement(interposer.getroot(), "Simulation", Mode="kept")
+    interposer_path = os.path.join(str(tmp_path), "interposer.xml")
+    interposer.write(interposer_path)
+
+    warnings = []
+    root = compose_two_dies(stackup_map={"intm4tm2": interposer_path, "sg13g2": die_path},
+                            warnings=warnings).getroot()
+    assert warnings == ['die1, die2: die.xml has the attribute Note of Layer "TopMetal2" and the element '
+                        '<Simulation>. gds2palace does not read them, and the combined stackup leaves them out']
+    assert not any(l.get("Note") for l in root.iter("Layer"))
+    assert [s.get("Mode") for s in root.iter("Simulation")] == ["kept"]       # the interposer's is all kept
+    assert {m.get("Note") for m in root.iter("Material")} >= {"kept"}         # a Material is copied whole
+
+    # a gds2palace newer than this tool: an attribute it reads, but compose() does not carry over yet
+    die = ET.parse(DIE)
+    next(l for l in die.getroot().iter("Layer") if l.get("Name") == "Metal1").set("Priority", "1")
+    die.write(die_path)
+    monkeypatch.setitem(composer.DIE_CONTENT, "Layer",
+                        tuple(a for a in composer.DIE_CONTENT["Layer"] if a != "Priority"))
+    warnings = []
+    compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": die_path}, warnings=warnings)
+    assert len(warnings) == 1 and warnings[0].startswith('die1, die2: die.xml has the attribute Priority of Layer '
+                                                         '"Metal1", which gds2palace reads, but this version')
+
+
 def test_datatype_is_kept(tmp_path):
     # die: Metal1 read from GDS datatype 20 (the chiplet's layer offset goes on the layer number only)
     die = ET.parse(DIE)
