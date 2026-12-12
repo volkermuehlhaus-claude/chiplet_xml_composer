@@ -104,7 +104,7 @@ class PartPanel (QWidget):
     attach = assembly.attach_choices()
     key = (part.id, part.stackup, part.bump, bool(part.flipped), tuple(assembly.bumps()),
            tuple(assembly.materials_of(part)), tuple(attach),
-           assembly.foreign, part.thermal_export)
+           assembly.foreign, part.thermal_export, part.em_export, assembly.simulation)
     if key != self._key:
       self._key, self.part_id = key, part.id
       self._build(assembly, part, attach)
@@ -168,7 +168,12 @@ class PartPanel (QWidget):
       self.bump.addItem("Load bump file...", None)
       self.bump.activated.connect(self._choose_bump)
       form.addRow("Bumps", self.bump)
-      form.addRow("Heat sources", self._heat_sources(part))
+      # what the die brings into the model from its own export of the KLayout plug-in: heat sources for a thermal
+      # model, device ports for an EM model (the simulation is chosen at the top of the window)
+      if assembly.simulation == "thermal":
+        form.addRow("Heat sources", self._heat_sources(part))
+      else:
+        form.addRow("Devices", self._devices(part))
       names = assembly.materials_of(part)
       if names:
         self.material_links = QLabel(", ".join(f'<a href="{escape(n)}">{escape(n)}</a>' for n in names)
@@ -276,6 +281,42 @@ class PartPanel (QWidget):
     row.addWidget(label, 1)
     row.addWidget(choose)
     return row
+
+  def _devices (self, part):
+    """The die's EM export of klayout_em_export, for an EM model of the assembly: its devices replaced by ports"""
+    row = QHBoxLayout()
+    text, tip = "as drawn (no EM export)", ("For an EM model of the assembly: the die's EM export from the KLayout "
+                                            "plug-in klayout_em_export (Replace All, then Export for EM of the whole "
+                                            "die, on the die's own layout). Its devices become ports, and Create "
+                                            "Circuit puts the PDK models back.")
+    if part.em_export:
+      from ..em import count, read_export
+      try:
+        export = read_export(part.em_export)
+        # two lines, not wrapped: a wrapped label in this row does not get the height of its second line
+        text = (f"{os.path.basename(export.map_path)[:-len('_portmap.json')]}\n"
+                f"{count(len(export.devices()), 'device')}, {count(len(export.device_rows()), 'port')}")
+      except AssemblyError as e:
+        text = f"{os.path.basename(part.em_export)}: cannot be read"
+        tip = str(e)
+      tip = part.em_export + "\n" + tip
+    label = QLabel(text)
+    label.setToolTip(tip)
+    label.setWordWrap(True)
+    choose = QPushButton("Choose")
+    menu = QMenu(choose)
+    menu.addAction("From an EM export...", self._choose_em_export)
+    menu.addAction("None (as drawn)", lambda: self._edit(lambda a, p: setattr(p, "em_export", "")))
+    choose.setMenu(menu)
+    row.addWidget(label, 1)
+    row.addWidget(choose)
+    return row
+
+  def _choose_em_export (self):
+    path, _ = QFileDialog.getOpenFileName(self, "EM export of the die", self.window._folder(),
+                                          "Port maps of klayout_em_export (*_portmap.json)")
+    if path:
+      self._edit(lambda a, p: setattr(p, "em_export", os.path.abspath(path)))
 
   def _choose_export (self):
     path, _ = QFileDialog.getOpenFileName(self, "Thermal export of the die", self.window._folder(),

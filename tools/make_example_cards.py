@@ -21,6 +21,7 @@ CARDS = {
     "03_two_dies.png": "03_two_dies/model_3d.png",
     "04_from_kicad.png": "04_from_kicad/images/7_model.png",
     "05_thermal.png": "05_thermal/images/7_heat_flux_y110.png",
+    "06_em_split.png": "06_em_split/images/5_split.png",
 }
 
 

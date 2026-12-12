@@ -71,7 +71,8 @@ chiplet_xml_composer \
     -o combined.xml
 ```
 
-Version 0.5.0: thermal models of an assembly with the heat sources of its dies. The installation needs Python and takes care of `gds2palace` (0.16.0 or newer) and IHP's
+Version 0.6.0: EM models of an assembly split at the bumps, with the dies' PDK devices as ports, put back in the
+circuit. The installation needs Python and takes care of `gds2palace` (0.16.0 or newer) and IHP's
 `.chiplet` reader. The window also needs [setupEM](https://github.com/VolkerMuehlhaus/setupEM); without it,
 `pip install -e .` is enough.
 
@@ -103,7 +104,13 @@ Version 0.5.0: thermal models of an assembly with the heat sources of its dies. 
 <a href="examples/05_thermal/"><img src="examples/images/05_thermal.png" alt="Example 05 Thermal" width="400"></a><br>
 <b><a href="examples/05_thermal/">05 Thermal</a></b>: step by step to the temperature of each transistor of a die, solved with Elmer
 </td>
-<td width="50%" valign="middle" align="center">
+<td width="50%" valign="top">
+<a href="examples/06_em_split/"><img src="examples/images/06_em_split.png" alt="Example 06 EM split at the bumps" width="400"></a><br>
+<b><a href="examples/06_em_split/">06 EM, split at the bumps</a></b>: the assembly in two EM models, interposer and die, joined in setupEM, the die's PDK resistor put back for ngspice, and checked against one model
+</td>
+</tr>
+<tr>
+<td colspan="2" align="center">
 <b><a href="examples/">All examples</a></b>, with what each one shows
 </td>
 </tr>

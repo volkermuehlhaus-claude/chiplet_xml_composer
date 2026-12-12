@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 600" width="1180" height="600">
+<rect x="0" y="0" width="1180" height="600" fill="#ffffff"/>
+<text x="20" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#1f2933" text-anchor="start" font-weight="bold">From probe to probe: what makes this assembly hard to simulate</text>
+<text x="20" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">a cut along the signal line, not to scale</text>
+<rect x="60" y="300" width="1060" height="6" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<rect x="60" y="306" width="1060" height="34" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="60" y="340" width="1060" height="50" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<text x="74" y="374" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">interposer: long lines, a few thick metals</text>
+<rect x="70" y="304" width="423" height="7" fill="#f0a132"/>
+<rect x="687" y="304" width="423" height="7" fill="#f0a132"/>
+<polygon points="84.0,212.0 136.0,212.0 114.0,298.0 106.0,298.0" fill="#d5d9de" stroke="#5a6b85"/>
+<text x="110" y="204" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">GSG probe</text>
+<polygon points="1044.0,212.0 1096.0,212.0 1074.0,298.0 1066.0,298.0" fill="#d5d9de" stroke="#5a6b85"/>
+<text x="1070" y="204" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">GSG probe</text>
+<rect x="380" y="120" width="420" height="52" fill="#c3d2e6" stroke="#5a6b85" stroke-width="1"/>
+<rect x="380" y="172" width="420" height="46" fill="#e6f0f5" stroke="#5a6b85" stroke-width="1"/>
+<rect x="380" y="218" width="420" height="6" fill="#bfe3ea" stroke="#5a6b85" stroke-width="1"/>
+<text x="590" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="middle">die U1, upside down: thin metals, vias, devices</text>
+<rect x="380" y="224" width="420" height="76" fill="#f7e6ae" stroke="#5a6b85" stroke-width="1"/>
+<rect x="447" y="204" width="113" height="7" fill="#f0a132"/>
+<rect x="620" y="204" width="113" height="7" fill="#f0a132"/>
+<line x1="560" y1="207.5" x2="566" y2="201.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="566" y1="201.5" x2="575.6" y2="213.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="575.6" y1="213.5" x2="585.2" y2="201.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="585.2" y1="201.5" x2="594.8" y2="213.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="594.8" y1="213.5" x2="604.4" y2="201.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="604.4" y1="201.5" x2="614" y2="213.5" stroke="#e0115f" stroke-width="2.5"/>
+<line x1="614" y1="213.5" x2="620" y2="207.5" stroke="#e0115f" stroke-width="2.5"/>
+<text x="590" y="190" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#e0115f" text-anchor="middle" font-weight="bold">rsil</text>
+<rect x="466" y="211" width="8" height="13" fill="#f0a132"/>
+<rect x="447" y="224" width="46" height="22" fill="#c9ced6"/>
+<rect x="447" y="246" width="46" height="58" fill="#c8622f"/>
+<rect x="706" y="211" width="8" height="13" fill="#f0a132"/>
+<rect x="687" y="224" width="46" height="22" fill="#c9ced6"/>
+<rect x="687" y="246" width="46" height="58" fill="#c8622f"/>
+<line x1="110" y1="307.5" x2="470" y2="307.5" stroke="#1f5fae" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="470" y1="307.5" x2="470" y2="207.5" stroke="#1f5fae" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="470" y1="207.5" x2="710" y2="207.5" stroke="#1f5fae" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="710" y1="207.5" x2="710" y2="307.5" stroke="#1f5fae" stroke-width="1.6" stroke-dasharray="6 4"/>
+<line x1="710" y1="307.5" x2="1070" y2="307.5" stroke="#1f5fae" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="260" y="292" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="middle">signal</text>
+<rect x="411" y="257" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="424" y="276" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<rect x="743" y="257" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="756" y="276" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<rect x="817" y="133" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="830" y="152" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<rect x="1077" y="351" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="1090" y="370" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<rect x="633" y="172" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="646" y="191" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<rect x="40" y="437" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="53" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="76" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">The signal crosses two chips</text>
+<text x="40" y="486" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">From the probe pad on the interposer, up a</text>
+<text x="40" y="502.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">pillar into the die, and down another pillar</text>
+<text x="40" y="519.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">back. The bumps are part of the path.</text>
+<text x="40" y="552" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">Here: cut in the middle of the bumps,</text>
+<text x="40" y="568.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">the halves joined again by setupEM.</text>
+<rect x="420" y="437" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="433" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="456" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">Two kinds of detail</text>
+<text x="420" y="486" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">The die needs a fine mesh, the interposer a</text>
+<text x="420" y="502.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">coarse one. In one model, each change in the</text>
+<text x="420" y="519.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">die means simulating everything again.</text>
+<text x="420" y="552" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">Here: two models, each with its own mesh.</text>
+<text x="420" y="568.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">A changed die is simulated again alone.</text>
+<rect x="800" y="437" width="26" height="26" fill="#1f5fae" rx="13"/>
+<text x="813" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="836" y="456" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f2933" text-anchor="start" font-weight="bold">A PDK device in the die</text>
+<text x="800" y="486" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">The EM solver sees only the resistor&#x27;s drawn</text>
+<text x="800" y="502.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">layers. The PDK model knows more: contacts,</text>
+<text x="800" y="519.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">width correction, temperature.</text>
+<text x="800" y="552" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">Here: the resistor becomes two ports, and</text>
+<text x="800" y="568.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f5fae" text-anchor="start">Create Circuit puts the PDK model back.</text>
+</svg>

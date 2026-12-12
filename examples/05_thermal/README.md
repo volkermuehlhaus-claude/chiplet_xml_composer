@@ -29,6 +29,11 @@ Why not find the transistors in the assembly's layout? Because they are no longe
 is made for simulation, flattened and renamed. The transistors (pcells) are only in the die's own layout. So each
 die is exported in its own layout, where everything works, and the composer moves the result into the assembly.
 
+> **Thermal and EM take the devices from the same place: the die's own layout.** Here, each transistor becomes a
+> heat source in the die's thermal export. For an EM model, each device becomes ports in the die's EM export, and the
+> circuit simulator puts the PDK model back between them. That is why the window asks you first what you simulate:
+> **Simulation: Thermal** here, EM in [example 06](../06_em_split/), which replaces a resistor this way.
+
 ## Before you start
 
 - Install the window: `pip install -e ".[gui]"` in the repository folder. This brings setupEM (with setupThermal)
@@ -92,8 +97,9 @@ Start `chiplet_xml_composer_gui`, choose **File > Open**, and open
 
 <img src="images/3_open.png" alt="The window after opening the file: the interposer and die U1, flip chip on copper pillars, still without stackups" width="750">
 
-The window knows from KiCad that there is one die, U1, face down on copper pillars (`cupillar_opt1`). Follow the
-bottom line:
+The window knows from KiCad that there is one die, U1, face down on copper pillars (`cupillar_opt1`). First,
+choose **Thermal** at the top (**Simulation: EM | Thermal**): it tells the window that the dies bring their heat
+sources. Then follow the bottom line:
 
 1. **The stackup of the interposer:** [`interposer_IntM4TM2.xml`](../../test_data/interposer_IntM4TM2.xml) in the
    folder `test_data`.
@@ -121,9 +127,10 @@ Go to the **Layout** tab.
 The note at the bottom is right: U1 is 390 µm tall and the interposer strip only 360 µm, so the die reaches over
 it by 15 µm on both sides. The test case is drawn like this. A note doesn't stop anything.
 
-Choose **File > Save layout and stackup**, and choose **thermal simulation, with the heat sources of the dies**:
+Choose **File > Save layout and stackup**. The dialog says that it saves the layout for a thermal simulation, as
+chosen at the top:
 
-<img src="images/4_save.png" alt="The save dialog with thermal simulation chosen" width="420">
+<img src="images/4_save.png" alt="The save dialog: layout for a thermal simulation, with the heat sources of the dies" width="420">
 
 The composer writes the assembly's layout and stackup, and puts the die's heat sources into them. It then tells
 you what's next:
@@ -193,6 +200,10 @@ only about 15 K warmer. The silicon around the transistors is the plane in the p
 transistors themselves is higher still: the coarse model shows their blocks, and the table adds what happens
 inside them.
 
+This picture and the ones below come from setupThermal's own field viewer. After your run, press **View fields
+(Built-in)...** on the Create Model tab, and you look at your assembly the same way: turn it, cut it open anywhere,
+and choose temperature or heat flux.
+
 <img src="images/7_temperature_plane.png" alt="Temperature in the plane of the transistors: the die is about 315 K, the transistors are hot spots, the interposer around it stays at 300 K" width="650">
 
 ## The way of the heat
@@ -225,7 +236,8 @@ Here the heat comes from the die's silicon above and funnels into the pillars. T
 dark blue: it carries almost nothing. Each pillar is a small chimney.
 
 The colors span four decades (40 dB), from 2.5·10⁴ to 2.5·10⁸ W/m². The arrows are longer for more heat flux, on
-a log scale over three decades. To make these pictures yourself, use setupEM's field viewer:
+a log scale over three decades. The field viewer also runs from the command line, which is how the pictures here were
+saved, with exactly these views:
 
 ```bash
 fieldViewer --run-path finished/elmer_model/t582_assembly_thermal_data --source elmer_thermal \
@@ -246,11 +258,11 @@ heat sources, and also with the in-between steps:
 
 | Model | Mesh at the transistors | Nodes | Rise, 12.5 mW | Rise, 5 mW |
 |---|---|---|---|---|
-| **coarse** (this example) | 2 µm | 97,000 | **61.9 to 64.2 K** | **33.1 to 33.8 K** |
+| **coarse** (this example) | **2 µm** | 97,000 | **61.9 to 64.2 K** | **33.1 to 33.8 K** |
 | detailed | 2 µm | 97,000 | 42.6 to 44.6 K | 25.8 to 26.7 K |
 | detailed | 0.5 µm | 109,000 | 49.9 to 52.0 K | 28.6 to 29.3 K |
 | detailed | 0.25 µm | 120,000 | 53.4 to 55.7 K | 30.0 to 30.6 K |
-| detailed | 0.03 µm | 243,000 | 60.3 to 62.5 K | 32.4 to 33.1 K |
+| **detailed** | **0.03 µm** | 243,000 | **60.3 to 62.5 K** | **32.4 to 33.1 K** |
 
 The detailed model only gets there with a very fine mesh: at 2 µm, it is 30 % too cool, since the mesh can't
 resolve the thin heat sources. The coarse model gets within 3 % of the finest one with a coarse mesh, and errs on

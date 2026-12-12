@@ -1,0 +1,102 @@
+{
+    "note": "The port map of the joined result of t582_assembly_split.simcfg, the model split at the bumps: the same ports as the exported model t582_assembly_em.simcfg, copied from its port map by chiplet_xml_composer. port = number in the .simcfg and .snp, layer = its layer in the exported GDS; layout_port = number in the layout (layer - 200). Ports not in the .simcfg are exported as shapes only. device/terminal: the port replaces that terminal of a PDK device (to be connected to the device model). direction: as exported, chosen so that every via port has its signal metal (signal_layer) on the same end. net_name: the label of the port's net in the layout.",
+    "ports": [
+        {
+            "port": 1,
+            "layer": 201,
+            "layout_port": 1,
+            "layout_layer": 201,
+            "in_simcfg": true,
+            "settings": " Y on TopMetal2, Z0 50 Ohm",
+            "net": 1,
+            "ground_net": false,
+            "signal_layer": null
+        },
+        {
+            "port": 2,
+            "layer": 202,
+            "layout_port": 2,
+            "layout_layer": 202,
+            "in_simcfg": true,
+            "settings": "-Y on TopMetal2, Z0 50 Ohm",
+            "net": 1,
+            "ground_net": false,
+            "signal_layer": null
+        },
+        {
+            "port": 3,
+            "layer": 203,
+            "layout_port": 3,
+            "layout_layer": 203,
+            "in_simcfg": true,
+            "settings": " Y on TopMetal2, Z0 50 Ohm",
+            "net": 0,
+            "ground_net": false,
+            "signal_layer": null
+        },
+        {
+            "port": 4,
+            "layer": 204,
+            "layout_port": 4,
+            "layout_layer": 204,
+            "in_simcfg": true,
+            "settings": "-Y on TopMetal2, Z0 50 Ohm",
+            "net": 0,
+            "ground_net": false,
+            "signal_layer": null
+        },
+        {
+            "port": 5,
+            "layer": 205,
+            "layout_port": 98,
+            "layout_layer": 298,
+            "in_simcfg": true,
+            "settings": " Z Metal1 -> REF_FOR_TRANSISTOR, Z0 50 Ohm",
+            "direction": "-Z",
+            "device": "rsil@561000,106000",
+            "terminal": "PLUS",
+            "net": 1,
+            "ground_net": false,
+            "signal_layer": "Metal1"
+        },
+        {
+            "port": 6,
+            "layer": 206,
+            "layout_port": 99,
+            "layout_layer": 299,
+            "in_simcfg": true,
+            "settings": " Z Metal1 -> REF_FOR_TRANSISTOR, Z0 50 Ohm",
+            "direction": "-Z",
+            "device": "rsil@561000,106000",
+            "terminal": "MINUS",
+            "net": 0,
+            "ground_net": false,
+            "signal_layer": "Metal1"
+        }
+    ],
+    "devices": {
+        "rsil@561000,106000": {
+            "pcell": "rsil",
+            "params": {
+                "model": "res_rsil",
+                "w": "8u",
+                "l": "8u"
+            }
+        }
+    },
+    "technology": "ihp_sg13",
+    "source": {
+        "layout": "t582_assembly.gds",
+        "cell": "ASSEMBLY",
+        "size_bytes": 13912,
+        "modified": 1797117949.495,
+        "sha256": "2c5c3f9dbbf81945d8fa5abd4e9a955f6a12923635be7fd342f6def74063eb11",
+        "region_um": [
+            -10.0,
+            -10.0,
+            1140.0,
+            230.0
+        ],
+        "plugin_version": "0.9.0"
+    }
+}

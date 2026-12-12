@@ -169,6 +169,14 @@ become too large.
 Set up ports and mesh as usual. The port target layers are the new names, for example
 `TopMetal2_2` for the top metal of the first die.
 
+**Split at the bumps.** An assembly from KiCad can also be simulated in pieces: the window splits the exported model
+at the bumps, into one model for the interposer and one for each die. setupEM runs them and joins the results. See
+[Split the EM model at the bumps](GUI.md#split-the-em-model-at-the-bumps) and [example 06](../examples/06_em_split/).
+
+**Devices** of a die come from the die's own export of the KLayout plug-in, as for a single chip: for EM, its
+devices replaced by ports (Create Circuit puts the PDK models back), for thermal, its heat sources. Choose EM or
+thermal at the top of the window first. See [Devices of the dies, for EM](GUI.md#devices-of-the-dies-for-em).
+
 ## 6. Face up or flip chip
 
 <img src="images/orientation.svg" alt="Face up: silicon on the interposer. Flip chip: metals face the interposer." width="750">

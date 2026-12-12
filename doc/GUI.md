@@ -73,6 +73,18 @@ Open it, or drop it on the window. Dies, mounting and bumps are read from it. Yo
 
 A `.chiplet` file that you make in the window has no die positions. You cannot use it to place dies in KiCad.
 
+### EM or thermal: choose first
+
+At the top of the window, **Simulation: EM | Thermal** says what you simulate. Choose it before you set up the dies:
+it decides what each die brings into the model from its own layout.
+
+- **EM:** the die's devices become ports, from its EM export. A die's page shows **Devices**.
+- **Thermal:** the die's devices become heat sources, from its thermal export. A die's page shows **Heat sources**.
+
+**File > Save layout and stackup** saves the layout for the simulation you chose, and the menu follows it: **Split
+at the bumps** is only for EM, and **Open in setupEM** becomes **Open in setupThermal**. You can switch at any time:
+each die keeps both of its exports, and the choice is saved with the assembly.
+
 ### Save layout and stackup
 
 KiCad's file says where the dies are, and which GDS file each of them has. From these, the window makes the layout for
@@ -102,9 +114,47 @@ only** saves the stackup of the complete assembly: you do not need it here.
 The saved layout is ready for the simulation: dies placed and mirrored, each on its own GDS layers, outlines added, and
 all layers left out that the stackup does not use. Everything is on datatype 0.
 
+The dies' devices go in as each die's EM export brings them, see [Devices of the dies, for EM](#devices-of-the-dies-for-em).
+
 **Simplify the shapes** turns round bumps into octagons, merges via arrays, and fills the small openings in wide metal.
 [gds_prepare_for_EM](https://github.com/VolkerMuehlhaus/gds_prepare_for_EM) does this. The simulation is then much
 faster.
+
+### Split the EM model at the bumps
+
+The exported model is the whole assembly in one model. You can also split it at the bumps: one model for the
+interposer, one for each die. setupEM simulates them one after another and joins the results into the S-parameters
+of the whole assembly. Each chip gets a model of its own, and a change in a die only needs that die again.
+[Example 06](../examples/06_em_split/) shows it step by step, with a check against the whole assembly.
+
+1. **Save the layout, add the ports in KLayout and press Export for EM**, as above. Draw each port on the metal of
+   one chip.
+2. **Back in the window, press Split at the bumps...** in the bottom line, or choose it in the **File** menu.
+3. **Click the signal bumps.** The other bumps are ground. Press **Split**.
+
+   <img src="../examples/06_em_split/images/5_split.png" alt="The split dialog: a die from above, two signal bumps marked red, the ground bumps brown" width="600">
+4. **Click Open in setupEM**, set your frequencies, and press **Start Simulation**.
+
+What the split does:
+
+- **The cut** goes through the middle of the bumps, with a ground plane over the die's outline (`CUT_U1`).
+- **Ground bumps** stay copper, from each chip up to the cut.
+- **Each signal bump** is taken out. In its place, each model has a port from its chip's metal to the cut: the four
+  side walls of a square, 70 % as wide as the bump (a *tube port*). The join connects the two ports of a bump.
+- **Your ports** go into the model of their chip. A port from one chip to another can't be split: the window says
+  which one.
+- **A die without a signal bump** is not split: it stays whole in the interposer's model.
+- **Device ports** of a die stay in the die's model. They are ports of the joined result, like yours.
+
+It writes `<name>_split.simcfg`, the file that setupEM opens, and the pieces in `<name>_split_pieces/`, each with its
+own layout, stackup and settings. Your exported model `<name>_em.simcfg` stays as it is: open it in setupEM to
+simulate the whole assembly in one model, for example as a check. The signal bumps you clicked are saved with the
+assembly, so a second split starts with them. Next to the split, `<name>_split_portmap.json` is the port map of the
+joined result: Create Circuit in KLayout finds the joined result from it, and puts the dies' PDK devices back.
+
+What a split model can't show: coupling across the cut between the two chips. And the ground plane at the cut is
+not in the real assembly. In example 06, the joined EM result and the whole assembly differ by at most 0.014 in S,
+up to 110 GHz.
 
 ### Save the layout for a thermal model
 
@@ -119,7 +169,7 @@ layout, KLayout can't recognise the devices: the layout is flat, and the dies' l
    there already.
 3. **Choose the export for the die**: on the die's page, **Heat sources > Choose > From a thermal export...**, and
    open its `<name>_thermalmap.json`. Two dies of one layout can use the same export.
-4. **Choose File > Save layout and stackup**, and **Layout for: thermal simulation**. Besides the layout, stackup
+4. **Choose Thermal at the top of the window, then File > Save layout and stackup.** Besides the layout, stackup
    and layer names, this saves `<name>.tsimcfg` for setupThermal and `<name>_thermalmap.json`.
 5. **Click Open in setupThermal.** Choose where the heat leaves the assembly (the boundary on the assembly's
    outline has no target layer yet), check the powers, and run.
@@ -140,7 +190,31 @@ lists what changed. A powers file of one die is loaded with the die's name, see
 [thermal_model_files.md](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/blob/main/doc/file_formats/thermal_model_files.md#an-assembly-of-dies-format-2).
 
 A thermal layout is not for EM: it has the heat source markers, and the dies are not simplified. For ports and EM,
-save the layout again for EM simulation.
+choose EM at the top and save the layout again.
+
+### Devices of the dies, for EM
+
+An EM solver can't simulate a transistor, and it computes a PDK resistor from its drawn sheet, without the PDK's
+corrections. So, as for a single chip, each device is replaced by ports at its pins, and the circuit simulator puts
+the PDK model back between them. This needs the die's own layout: in the assembly's layout, KLayout can't recognise
+the devices (the layout is flat, and the dies' layers have other numbers). Thermal has the same reason for its
+exports.
+
+1. **In KLayout, on the die's own layout** with the die's own stackup: **Replace All** (tick the resistors, if you
+   want them as PDK models too), save the die, and **Export for EM** of the whole die
+   ([klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) 0.9.0 or newer).
+2. **Choose the export for the die**: on the die's page, **Devices > Choose > From an EM export...**, and open its
+   `<name>_portmap.json`.
+3. **Save the layout and add your ports** as usual. The die comes from its export: without the devices' shapes,
+   with a small ground patch under each device (`REF_FOR_TRANSISTOR`) and a port at each pin. The device ports take
+   the port layers from 299 down, so your ports come first in the export.
+4. **After the simulation, Create Circuit in KLayout** puts the PDK models back: on `<name>_em_portmap.json` for the
+   whole assembly, or on `<name>_split_portmap.json` for the split one.
+
+Before it saves, the window checks the export as it does for thermal: an export of the whole die, of its layout as
+it is now, with its stackup. A die without an EM export goes in as it is drawn: a resistor as its resistive layer,
+a transistor only as its drawn layers, without ports. [Example 06](../examples/06_em_split/) replaces a resistor this
+way, through the split, up to the circuit.
 
 ### Which file comes from where
 
@@ -152,6 +226,7 @@ Orange is a layout, green is a stackup. The name tells you who made a file:
 |---|---|---|
 | `demo_layout.*` | the composer | The chips in one layout, and their stackup. Your ports are saved here, too: this is the layout that you draw in. |
 | `demo_layout_em.*` | KLayout, with **Export for EM** | What setupEM opens. The layout is made again with every export, so do not draw in it. The `.py` file is the model script, from setupEM. |
+| `demo_layout_split.simcfg`, `demo_layout_split_pieces/` | the composer, with **Split at the bumps** | The model split at the bumps: one file for setupEM, and a model for each chip. Made again with every split. |
 | `palace_model` | setupEM, Palace | The simulation. The results are the `.s2p` files, some folders further down. |
 
 - **Use a new folder for each simulation.** You choose it when you save the layout. All that follows goes there by itself.

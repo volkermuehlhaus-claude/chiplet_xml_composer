@@ -473,8 +473,66 @@ Powers follow a three-way rule (gds2palace): a new device gets its export's powe
 the assembly's, and a changed export power replaces it. Coarse device models work on the renamed layers through
 the part's `layer_names`.
 
-EM is different: device ports in an assembly's EM model would be too many (about 99 ports per model), so an
-assembly with active devices is simulated split at the bumps, see gds2palace's example `chiplet_split_at_pillars`.
+EM works the same way (`em.py`). On the die's own layout, the plug-in replaces the devices by ports (a
+REF_FOR_TRANSISTOR patch under each device, a via port per pin, the device's shapes below the pins removed by the
+export) and writes the die's EM export with a port map. An EM save takes the die's geometry from that export through
+the same `sources` path of `build_layout`; the REF patch is a layer of the die's stackup, so it is renamed like any
+other. The device ports are copied untouched (zero-width via lines, which the flattening would drop) and placed with
+the die's transform, on the port layers from 299 down. Their properties are rewritten for the assembly: the port
+settings (200) with the combined layer names, the device tag (202) with the device's origin in assembly
+coordinates (`<cell>@x,y`, unique for a die placed twice), and the device's type and parameters (205) from the
+export's devices table. The plug-in counts such ports in an assembly layout as replaced devices, and its port map
+names them, so Create Circuit can put the PDK models back. The export is checked like a thermal export
+(`thermal.check_source`), and it must be of the whole die. Each device adds ports: few for a resistor or two, very
+many for a die full of transistors (about 99 in the T582 test case).
+
+## EM split at the bumps
+
+`split.py` (no Qt) splits the exported EM model of a saved layout into one model for the interposer and one for
+each die with a signal bump. The method and its check against the whole assembly come from gds2palace's example
+`more_examples/chiplet_split_at_pillars`; [example 06](../examples/06_em_split/) repeats the check on a composer
+assembly.
+
+**Input.** The model that klayout_em_export exported from the saved layout: `<layout>_em.gds`, its stackup, and
+`<layout>_em.simcfg` with the probe ports. The composer's `result.info` says which layer belongs to which part, and
+which layers are each die's bumps. The window passes the signal bumps as points (µm); `model_bumps()` finds the bumps
+of the model (the shapes of a die's first bump layer inside its underfill outline, the two halves of a round bump
+joined), `bump_at()` maps a click to one.
+
+**The cut.** Per die, at the middle of its bump stack: (lowest bottom + highest top of its bump layers) / 2, from
+gds2palace's `stackup_reader` (absolute z). The cut is a PEC sheet `CUT_<die>`, drawn as the die's underfill outline
+on the first free GDS layer of the model.
+
+**The stackups.** Each piece's XML is the exported stackup with every dielectric and layer made absolute
+(`Zmin`/`Zmax`, no `Reference`/`Thickness`), so that nothing moves when the rest is taken out. The interposer piece
+keeps the interposer, the dies without a signal bump, and the bondline and bump layers of each split die below its
+cut. A die piece keeps its die, and its own bondline and bump layers above its cut. Derived layers follow their part;
+`CUT_<die>` is in both pieces of that die.
+
+**The layouts and ports.** Each piece's GDS has the layers of its stackup. A shape on a bump layer that overlaps a
+signal bump is removed. Each probe port goes to the piece whose layers it uses; a port on a bump layer, or from one
+chip to another, is refused with its number. Each signal bump gets a square via port in both pieces, centered on
+the bump: in the interposer piece from its connected metal up to `CUT_<die>` (direction `z`), in the die piece from
+the cut to the die's metal (`-z`). The side is `TUBE_SIZE` (0.7) times the smallest of the bump's width and the
+width of the metal it lands on, on either chip; without metal in the bump's middle, the split stops. gds2palace
+builds such a port as four walls, one multielement port (0.12.0 and newer). Ports are numbered 1..N per piece, on
+layers 201 and up, with the plug-in's GDS property 200, so a piece opens in KLayout like an export.
+
+**Device ports.** A device port has both ends in its die (pin metal and REF patch), so it goes to the die's
+piece, as an external port of the set. The joined result has the exported model's ports with their numbers, so
+`<layout>_split_portmap.json` is a copy of the exported model's port map (checked against the model's ports):
+Create Circuit finds the joined result through `<layout>_split.simcfg` next to it.
+
+**The set.** `<layout>_split.simcfg` is a copy of the exported `.simcfg` with relative paths and a `pieces` section
+of kind `stacked`: `folder`, `cell`, `reference` (the exported model), `cuts` (z and GDS layer per die), `pieces`
+(name, label, gds, simcfg, fingerprint, piece port → set port), `links` (the two piece ports of each signal bump)
+and `external` (the probe ports). Each piece's `.simcfg` has its own `GdsFile` and `SubstrateFile`. setupEM's
+`piece_set.py` reads it like a split region of the plug-in, with the stackup as a per-piece setting and without
+port walls; `join_pieces.py` connects the links directly (no port wall calibration). Pieces of an earlier split
+that are gone are deleted.
+
+**Limits.** Coupling across the cut is lost, and the cut plane is a ground the assembly doesn't have. A die without
+a signal bump stays whole in the interposer piece (a note says so).
 
 ## Known v1 limitations
 

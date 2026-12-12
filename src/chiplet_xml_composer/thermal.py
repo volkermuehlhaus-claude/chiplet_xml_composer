@@ -113,41 +113,60 @@ def check_export (part, cellname, export):
       part (Part): the die, with its layout and stackup
       cellname (str): the cell of the die's layout that is placed
   """
-  problems, notes = [], []
   name = os.path.basename(export.map_path)
-  source = export.thermal_map.get("source")
+  problems, notes = check_source(part, cellname, name, export.thermal_map.get("source"),
+                                 lambda path: _beside(path, export), "thermal")
+  stackup = _beside((export.tsimcfg.get("saved_values") or {}).get("SubstrateFile") or "", export)
+  found, more = check_stackup(part, name, stackup)
+  return problems + found, notes + more
+
+
+def check_source (part, cellname, name, source, beside, kind):
+  """Whether an export of klayout_em_export was made from the die's layout as it is now: (problems, notes).
+  Args:
+      name (str): the export's file name, for the messages
+      source (dict): the export's "source" record, or None (made before klayout_em_export 0.9.0)
+      beside (function): a path of the export's files, from the export's folder when relative
+      kind (str): "thermal" or "EM", for the messages
+  """
+  problems, notes = [], []
   if not source:
     notes.append(f"{part.id}: {name} does not say which layout it was made from (klayout_em_export before 0.9.0): "
                  "make sure it is an export of the die's current layout")
-  else:
-    layout = _beside(source.get("layout"), export)
-    have = part.layout and os.path.isfile(part.layout)
-    same = None                  # the die's layout is the exported file: by its content, when the map has a hash
-    if source.get("sha256") and have:
-      same = _sha256(part.layout) == source["sha256"]
-    if same is False:
-      problems.append(f"{part.id}: {name} is not an export of the die's layout {os.path.basename(part.layout)} as it "
-                      "is now (changed after the export, or another layout): export the die for thermal again")
-    elif same is None and layout and os.path.isfile(layout) and have and not _same_file(layout, part.layout):
-      problems.append(f"{part.id}: {name} is an export of {os.path.basename(layout)}, not of the die's layout "
-                      f"{os.path.basename(part.layout)}")
-    elif same is None and not layout:
-      notes.append(f"{part.id}: {name} was made from a layout that was never saved: it cannot be checked")
-    elif same is None and not os.path.isfile(layout):
-      notes.append(f"{part.id}: {name} was made from {layout}, which is not on this computer: it cannot be checked")
-    if source.get("cell") and cellname and source.get("cell") != cellname:
-      problems.append(f"{part.id}: {name} is an export of the cell {source.get('cell')}, the assembly places "
-                      f"{cellname}")
-    if same is None and have and source.get("size_bytes") is not None:
-      changed = (os.path.getsize(part.layout) != source["size_bytes"] or
-                 os.path.getmtime(part.layout) > (source.get("modified") or 0) + STALE_SECONDS)
-      if changed:
-        problems.append(f"{part.id}: the layout {os.path.basename(part.layout)} changed after its thermal export "
-                        f"{name}: export the die for thermal again")
-    if source.get("region_um"):
-      notes.append(f"{part.id}: {name} is the export of a region of the die: the die's metal outside it is not "
-                   "in the assembly's thermal model")
-  stackup = _beside((export.tsimcfg.get("saved_values") or {}).get("SubstrateFile") or "", export)
+    return problems, notes
+  layout = beside(source.get("layout"))
+  have = part.layout and os.path.isfile(part.layout)
+  same = None                  # the die's layout is the exported file: by its content, when the export has a hash
+  if source.get("sha256") and have:
+    same = _sha256(part.layout) == source["sha256"]
+  if same is False:
+    problems.append(f"{part.id}: {name} is not an export of the die's layout {os.path.basename(part.layout)} as it "
+                    f"is now (changed after the export, or another layout): export the die for {kind} again")
+  elif same is None and layout and os.path.isfile(layout) and have and not _same_file(layout, part.layout):
+    problems.append(f"{part.id}: {name} is an export of {os.path.basename(layout)}, not of the die's layout "
+                    f"{os.path.basename(part.layout)}")
+  elif same is None and not layout:
+    notes.append(f"{part.id}: {name} was made from a layout that was never saved: it cannot be checked")
+  elif same is None and not os.path.isfile(layout):
+    notes.append(f"{part.id}: {name} was made from {layout}, which is not on this computer: it cannot be checked")
+  if source.get("cell") and cellname and source.get("cell") != cellname:
+    problems.append(f"{part.id}: {name} is an export of the cell {source.get('cell')}, the assembly places "
+                    f"{cellname}")
+  if same is None and have and source.get("size_bytes") is not None:
+    changed = (os.path.getsize(part.layout) != source["size_bytes"] or
+               os.path.getmtime(part.layout) > (source.get("modified") or 0) + STALE_SECONDS)
+    if changed:
+      problems.append(f"{part.id}: the layout {os.path.basename(part.layout)} changed after its {kind} export "
+                      f"{name}: export the die for {kind} again")
+  if source.get("region_um"):
+    notes.append(f"{part.id}: {name} is the export of a region of the die: the die's metal outside it is not "
+                 f"in the assembly's {kind} model")
+  return problems, notes
+
+
+def check_stackup (part, name, stackup):
+  """Whether the export was made with the die's stackup (path stackup): (problems, notes)"""
+  problems, notes = [], []
   if stackup and part.stackup and not _same_file(stackup, part.stackup):
     mine, theirs = _layers_of_stackup(part.stackup), _layers_of_stackup(stackup)
     if theirs is None:

@@ -1,6 +1,6 @@
 # Examples
 
-Five assemblies of dies on IHP's IntM4TM2 interposer. Each folder has a README that explains what you see.
+Six assemblies of dies on IHP's IntM4TM2 interposer. Each folder has a README that explains what you see.
 Run the commands in the repository folder.
 
 ## The basics
@@ -33,17 +33,24 @@ Real layouts, from the KiCad export to the finished model, in the window. Each s
 
 <table>
 <tr>
-<td width="50%" valign="top">
+<td width="33%" valign="top">
 <a href="04_from_kicad/"><img src="images/04_from_kicad.png" alt="Example 04: three copper pillars between interposer and die, with two ports" width="100%"></a>
 <h3><a href="04_from_kicad/">04 EM simulation</a></h3>
 IHP's assembly of two chips. How good is the connection from the interposer to a chip? From the KiCad export to
 a model for setupEM, with the ports added in KLayout.
 </td>
-<td width="50%" valign="top">
+<td width="33%" valign="top">
 <a href="05_thermal/"><img src="images/05_thermal.png" alt="Example 05: heat flux through the copper pillars, from the die down into the interposer" width="100%"></a>
 <h3><a href="05_thermal/">05 Thermal simulation</a></h3>
 A die with eight transistors, face down on copper pillars. How hot does each transistor get? From the die's
 layout and the KiCad export to the temperature of each device, solved with Elmer.
+</td>
+<td width="33%" valign="top">
+<a href="06_em_split/"><img src="images/06_em_split.png" alt="Example 06: the split dialog, die U1 from above with its two signal bumps marked" width="100%"></a>
+<h3><a href="06_em_split/">06 EM, split at the bumps</a></h3>
+A signal from probe to probe, through a resistor in the die. The resistor becomes ports in the die's own layout;
+the assembly goes into two EM models, interposer and die, cut at the bumps and joined in setupEM; Create Circuit
+puts the PDK resistor back for ngspice. Checked against the whole assembly in one model.
 </td>
 </tr>
 </table>

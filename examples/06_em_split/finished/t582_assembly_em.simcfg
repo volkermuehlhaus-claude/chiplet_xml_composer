@@ -1,0 +1,75 @@
+{
+    "application": "setupEM",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0
+        ],
+        "GdsFile": "t582_assembly_em.gds",
+        "SubstrateFile": "t582_assembly.xml",
+        "cellname": "ASSEMBLY"
+    },
+    "ports": [
+        {
+            "portnumber": 1,
+            "source_layernum": 201,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 2,
+            "source_layernum": 202,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 3,
+            "source_layernum": 203,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 4,
+            "source_layernum": 204,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 5,
+            "source_layernum": 205,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 6,
+            "source_layernum": 206,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        }
+    ]
+}

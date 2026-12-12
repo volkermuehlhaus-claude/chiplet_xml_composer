@@ -1,0 +1,112 @@
+{
+    "application": "setupEM",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0
+        ],
+        "GdsFile": "interposer.gds",
+        "SubstrateFile": "interposer.xml",
+        "cellname": "ASSEMBLY",
+        "model_basename": "interposer",
+        "fstart": 0.0,
+        "fstop": 110.0,
+        "fstep": 1.0,
+        "refined_cellsize": 5.0,
+        "order": 2,
+        "preprocess_gds": true,
+        "variable_overrides": {},
+        "merge_polygon_size": 2.0,
+        "fill_factor_correction": false,
+        "refined_cellsize_override": [],
+        "conductor_model": "surface",
+        "cells_per_wavelength": 10.0,
+        "meshsize_max": 100.0,
+        "adaptive_mesh_iterations": 0,
+        "amr_tol": 0.01,
+        "amr_max_dof": 2000000,
+        "adaptive_mesh_conformal": false,
+        "complex_coarse_solve": true,
+        "solver_maxits": 400,
+        "solver_tol": 1e-06,
+        "iterative": false,
+        "boundary": [
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC"
+        ],
+        "margin": 50.0,
+        "air_around": 50.0
+    },
+    "ports": [
+        {
+            "portnumber": 1,
+            "source_layernum": 201,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 2,
+            "source_layernum": 202,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 3,
+            "source_layernum": 203,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 4,
+            "source_layernum": 204,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 5,
+            "source_layernum": 205,
+            "target_layername": null,
+            "from_layername": "TopMetal2",
+            "to_layername": "CUT_U1",
+            "direction": "Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 6,
+            "source_layernum": 206,
+            "target_layername": null,
+            "from_layername": "TopMetal2",
+            "to_layername": "CUT_U1",
+            "direction": "Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        }
+    ],
+    "piece_of": "t582_assembly_split.simcfg",
+    "piece": "interposer",
+    "fingerprint": "e443214bc1e6b6f2",
+    "wall_sides": [],
+    "elmer_mode": false
+}

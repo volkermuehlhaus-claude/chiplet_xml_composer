@@ -38,6 +38,7 @@ import gdstk
 import numpy as np
 from gds2palace import stackup_reader
 
+from . import em as _em
 from . import thermal as _thermal
 from .assembly import AssemblyError, _cached, read_stack, save_stackup
 from .sketch import connection_chain
@@ -657,6 +658,15 @@ def thermal_exports (assembly, parts=None):
   return exports
 
 
+def em_exports (assembly, parts=None):
+  """part id -> em.Export of the dies that have an EM export (all, or those in parts)"""
+  exports = {}
+  for part in assembly.parts:
+    if part.em_export and part.kind == "die" and (parts is None or part.id in parts):
+      exports[part.id] = _em.read_export(part.em_export)
+  return exports
+
+
 def save_layout (assembly, result, path, area=None, simplify=True, thermal=False):
   """Write the layout of the assembly, and next to it the stackup that belongs to it, see stackup_path(), and
   the names of its layers for KLayout, see layers_path().
@@ -670,9 +680,13 @@ def save_layout (assembly, result, path, area=None, simplify=True, thermal=False
       thermal (bool): for a thermal model: the dies with a thermal export (Part.thermal_export) come from it, with
         their heat sources, and <name>.tsimcfg and <name>_thermalmap.json are written too. Only the interposer and
         the bumps are simplified: the simplifier would change the dies' Activ and heat shapes.
+        For an EM model, the dies with an EM export (Part.em_export) come from it: without their devices' shapes,
+        with the devices' ports (from port layer 299 down) and REF_FOR_TRANSISTOR patches.
   Returns:
-      dict of a thermal save, else None: "sources" (part id -> number of heat sources), "without" (dies without a
-        thermal export), "new", "kept", "changed", "gone" (device names, see gds2palace's merge_exports), "notes"
+      dict of a thermal save: "sources" (part id -> number of heat sources), "without" (dies without a thermal
+        export), "new", "kept", "changed", "gone" (device names, see gds2palace's merge_exports), "notes";
+      of an EM save with an EM export: "devices", "ports" (part id -> number), "without" (dies without an EM
+        export), "notes" (see em.summary); else None
   """
   for part in assembly.parts:
     for mine, new in ((part.layout, path), (part.stackup, stackup_path(path))):
@@ -688,6 +702,8 @@ def save_layout (assembly, result, path, area=None, simplify=True, thermal=False
   report = sources = markers = None
   if thermal:
     report, sources, markers, write_thermal = _thermal_sources(assembly, result, chips, path, window)
+  else:
+    exports, sources, notes = _em_sources(assembly, chips)
   library, top = build_layout(assembly, result, chips, sources)
   if thermal:
     only = {layer["gds"] for layer in result.info[assembly.interposer.id]["layers"]} | {
@@ -702,14 +718,44 @@ def save_layout (assembly, result, path, area=None, simplify=True, thermal=False
     if area:
       flat.add(gdstk.rectangle(area[:2], area[2:], layer=REGION[0], datatype=REGION[1]))
     library.add(flat)
+  if not thermal and exports:
+    report = _em_ports(assembly, result, chips, exports, flat if flat is not None else top, window, notes)
   try:
-    library.write_gds(path, max_points=8190)
+    _em.write_gds(library, path, max_points=8190)
   except (OSError, RuntimeError) as e:
     raise AssemblyError(f"{path} cannot be written: {e}")
   save_stackup(replace(result, tree=stackup_for(result, chips)), stackup_path(path))
   _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path), markers)
   if thermal:
     write_thermal["write"]()
+  return report
+
+
+def _em_sources (assembly, chips):
+  """The dies of an EM save that come from their EM exports: (exports, sources for build_layout, notes)"""
+  exports = em_exports(assembly, chips)
+  problems, notes = [], []
+  for part_id, export in exports.items():
+    found, more = _em.check_export(chips[part_id].part, chips[part_id].cell.name, export)
+    problems += found
+    notes += more
+  if problems:
+    raise AssemblyError("\n".join(problems))
+  return exports, {part_id: (export, {}) for part_id, export in exports.items()}, notes
+
+
+def _em_ports (assembly, result, chips, exports, cell, window, notes):
+  """Add the dies' device ports to cell. Returns the report of the EM save (see save_layout)."""
+  layers = _em.free_port_layers({number for number, _ in _layers_of(cell)})
+  report = {"devices": {}, "ports": {}, "without": [p.id for p in assembly.dies if p.id in chips and p.id not in
+                                                     exports], "notes": list(notes)}
+  for part_id, export in exports.items():
+    placed = _em.device_ports(export, chips[part_id], _thermal.layer_names(result.info[part_id]), layers, window)
+    if placed.polygons:
+      cell.add(*placed.polygons)
+    report["devices"][part_id] = len(placed.devices)
+    report["ports"][part_id] = placed.ports
+    report["notes"] += placed.notes
   return report
 
 

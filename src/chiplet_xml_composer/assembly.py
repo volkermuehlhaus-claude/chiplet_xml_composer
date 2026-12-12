@@ -71,6 +71,7 @@ class Part:
   rotation: float = 0.0            # in degrees
   anchor: str = "bbox_center"      # the point of the die that is there: "bbox_center" or "gds_origin"
   thermal_export: str = ""         # a die's thermal export from klayout_em_export (<name>_thermalmap.json), "" = none
+  em_export: str = ""              # a die's EM export from klayout_em_export (<name>_portmap.json), "" = none
 
 
 @dataclass
@@ -304,6 +305,8 @@ class Assembly:
     self.extra_materials = {}     # material values entered by the user: name -> as in the file
     self.bump_heights = {}        # changed heights: bump type -> list of heights
     self.layout_area = None       # x1, y1, x2, y2: the part of the layout to simulate, None = all of it
+    self.signal_bumps = []        # [x, y] in µm, inside each bump that is a port of an EM model split at the bumps
+    self.simulation = "em"        # what the layout is saved for: "em" or "thermal"
     self._bumps = _load_json(os.path.join(_DATA, "interconnect_methods.json"))
     self._materials = _load_json(os.path.join(_DATA, "connection_materials.json"))
 
@@ -786,6 +789,8 @@ class Assembly:
         parts[p.id]["layout"] = _relative(p.layout, folder)
       if p.thermal_export:
         parts[p.id]["thermal_export"] = _relative(p.thermal_export, folder)
+      if p.em_export:
+        parts[p.id]["em_export"] = _relative(p.em_export, folder)
     data = {"description": "Settings of chiplet_xml_composer for the .chiplet file next to it",
             "version": SETTINGS_VERSION, "made_here": not self.foreign, "parts": parts}
     for key in ("bump_file", "material_file"):
@@ -795,6 +800,10 @@ class Assembly:
       data["bump_heights"] = copy.deepcopy(self.bump_heights)
     if self.layout_area:
       data["layout_area"] = list(self.layout_area)
+    if self.signal_bumps:
+      data["signal_bumps"] = [list(point) for point in self.signal_bumps]
+    if self.simulation != "em":
+      data["simulation"] = self.simulation
     if self.extra_materials:
       data["materials"] = copy.deepcopy(self.extra_materials)
     return data
@@ -812,6 +821,7 @@ class Assembly:
       part.outline_layer = int(entry.get("outline_layer", DEFAULT_OUTLINE_LAYER))
       part.layout = _absolute(entry.get("layout", ""), folder) or part.layout
       part.thermal_export = _absolute(entry.get("thermal_export", ""), folder)
+      part.em_export = _absolute(entry.get("em_export", ""), folder)
       if part.stackup and part.technology:
         known.setdefault(part.technology, part.stackup)
     for part in self.parts:         # a die that was added in KiCad
@@ -824,6 +834,8 @@ class Assembly:
     self.extra_materials = dict(data.get("materials", {}))
     area = data.get("layout_area")
     self.layout_area = tuple(float(v) for v in area) if area and len(area) == 4 else None
+    self.signal_bumps = [[float(x), float(y)] for x, y in data.get("signal_bumps", [])]
+    self.simulation = "thermal" if data.get("simulation") == "thermal" else "em"
 
   # -------------------- undo ---------------------------
 

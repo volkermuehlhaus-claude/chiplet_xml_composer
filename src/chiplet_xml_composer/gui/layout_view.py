@@ -310,23 +310,15 @@ class LayoutPanel (QWidget):
 class SaveLayoutDialog (QDialog):
   """What to save"""
 
-  def __init__ (self, parent, area, exports=0):
-    """exports: the number of dies with a thermal export"""
+  def __init__ (self, parent, area, thermal=False):
+    """thermal: the layout is for a thermal simulation (chosen at the top of the window), else for EM"""
     super().__init__(parent)
     self.setWindowTitle("Save layout and stackup")
     self.setMinimumWidth(440)
     box = QVBoxLayout(self)
-    box.addWidget(QLabel("<b>Layout for</b>"))
-    self.em = QRadioButton("EM simulation")
-    self.thermal = QRadioButton("thermal simulation, with the heat sources of the dies")
-    self.em.setChecked(True)
-    self.thermal.setEnabled(exports > 0)
-    self.thermal.setToolTip("The dies' heat sources come from their thermal exports of the KLayout plug-in: choose "
-                            "them under Heat sources of each die" if not exports else
-                            f"{exports} die(s) with a thermal export: their devices become heat sources, with their "
-                            "names and powers")
-    box.addWidget(self.em)
-    box.addWidget(self.thermal)
+    box.addWidget(QLabel("<b>Layout for a thermal simulation</b>, with the heat sources of the dies" if thermal else
+                         "<b>Layout for an EM simulation</b>, with the device ports of the dies that have an EM "
+                         "export"))
     text = QLabel((f"This saves the marked area, <b>{area_text(area)}</b>, " if area else
                    "This saves <b>everything</b> (to save only a part, drag a rectangle in the Layout tab) ")
                   + "as three files that belong together:"
@@ -371,13 +363,14 @@ def thermal_summary (report):
 class NextStepDialog (QDialog):
   """After saving: what to do next"""
 
-  def __init__ (self, parent, path, report=None):
-    """report: of a thermal save (layout.save_layout), else None"""
+  def __init__ (self, parent, path, report=None, thermal=False):
+    """report: of the save (layout.save_layout): of a thermal save, or of an EM save with the dies' EM exports, or
+    None"""
     super().__init__(parent)
     self.setWindowTitle("Saved")
     self.setMinimumWidth(460)
     box = QVBoxLayout(self)
-    if report is not None:
+    if thermal:
       self._thermal(box, path, report)
       return
     text = QLabel("<b>Next: add the ports, in KLayout</b>"
@@ -385,6 +378,14 @@ class NextStepDialog (QDialog):
                   "<li>Press <b>Export for EM</b>. Then setupEM opens with your model, ready to simulate.</li></ol>")
     text.setWordWrap(True)
     box.addWidget(text)
+    if report is not None:
+      from ..em import summary
+      lines = summary(report) + ["After the simulation, Create Circuit in KLayout puts the PDK models of the devices "
+                                 "back between their ports."]
+      text = QLabel("<br>".join(escape(line) for line in lines))
+      text.setWordWrap(True)
+      text.setStyleSheet("color: #6b7785;")
+      box.addWidget(text)
     folder, name = os.path.split(os.path.abspath(path))
     text = QLabel(f'This needs the KLayout plug-in <a href="{PLUGIN}">klayout_em_export</a>.<br>'
                   f"Your layout: {name} in {folder}")
@@ -418,6 +419,175 @@ class NextStepDialog (QDialog):
     box.addWidget(where)
     buttons = QDialogButtonBox()
     buttons.addButton("Open in setupThermal", QDialogButtonBox.AcceptRole).setDefault(True)
+    buttons.addButton("Close", QDialogButtonBox.RejectRole)
+    buttons.accepted.connect(self.accept)
+    buttons.rejected.connect(self.reject)
+    box.addWidget(buttons)
+
+
+# -------------------- split at the bumps ---------------------------
+
+SIGNAL = "#d81b60"
+
+
+class BumpPicker (TopView):
+  """The exported model's bumps from above: a click marks a bump as a signal bump, or unmarks it. Wheel = zoom,
+  another button = move."""
+
+  toggled = Signal(int)                  # index of the bump
+
+  def show_bumps (self, view, bumps, marked):
+    """Args:
+        view (layout.View): the chips, their metals
+        bumps (list): split.ModelBump of the exported model
+        marked (collection): indices of the signal bumps
+    """
+    self.show_view(layout.View(parts=view.parts), None)
+    self.bump_items = []
+    for i, bump in enumerate(bumps):
+      item = QGraphicsPathItem(_path([bump.outline]))
+      pen = QPen(QColor(sketch.LINE), 1)
+      pen.setCosmetic(True)
+      item.setPen(pen)
+      item.setZValue(7)
+      item.setData(0, i)
+      item.setCursor(Qt.PointingHandCursor)
+      self.scene().addItem(item)
+      self.bump_items.append(item)
+    if bumps:                            # the exported model: often a small part of the assembly
+      points = [p for b in bumps for p in b.outline]
+      x = [p[0] for p in points]
+      y = [p[1] for p in points]
+      size = max(max(x) - min(x), max(y) - min(y), 5 * max(b.width for b in bumps))
+      cx, cy = (max(x) + min(x)) / 2, (max(y) + min(y)) / 2
+      self._extent = QRectF(cx - 0.75 * size, cy - 0.75 * size, 1.5 * size, 1.5 * size)
+      self.fit()
+    self.set_marked(marked)
+
+  def set_marked (self, marked):
+    for item in self.bump_items:
+      signal = item.data(0) in marked
+      item.setBrush(QBrush(QColor(SIGNAL if signal else sketch.PILLAR)))
+      item.setToolTip("signal bump: a port between the models (click: ground)" if signal else
+                      "ground bump: copper up to the cut (click: signal)")
+
+  def mouseMoveEvent (self, event):
+    if self._moving is not None or self._start is None:
+      super().mouseMoveEvent(event)      # moving the picture; no area is marked here
+
+  def mouseReleaseEvent (self, event):
+    clicked = event.button() == Qt.LeftButton and self._start is not None and not self._dragged(event.position())
+    super().mouseReleaseEvent(event)
+    if clicked:
+      for item in self.items(event.position().toPoint()):
+        if item.data(0) is not None:
+          self.toggled.emit(int(item.data(0)))
+          break
+
+  def set_area (self, area):
+    self._area = None                    # no marked area in this picture
+
+
+class SplitDialog (QDialog):
+  """Choose the signal bumps of an EM model split at the bumps"""
+
+  def __init__ (self, parent, view, bumps, marked, dropped=0):
+    """view: layout.View of the assembly; bumps: split.ModelBump of the exported model; marked: indices of the
+    signal bumps; dropped: marks of an earlier split that match no bump of this model"""
+    super().__init__(parent)
+    self.setWindowTitle("Split at the bumps")
+    self.resize(720, 640)
+    self.bumps, self.marked = bumps, set(marked)
+    box = QVBoxLayout(self)
+    text = QLabel("<b>Click the signal bumps.</b> Each one becomes a port between the models. The other bumps are "
+                  "ground: they stay copper up to the cut.")
+    text.setWordWrap(True)
+    box.addWidget(text)
+    text = QLabel("The assembly is cut at half the bump height, by a ground plane over each die: one model for the "
+                  "interposer, one for each die. setupEM simulates them one after another and joins the results. "
+                  "Your ports are kept, each in the model of its chip.")
+    text.setWordWrap(True)
+    text.setStyleSheet("color: #6b7785;")
+    box.addWidget(text)
+    self.picker = BumpPicker()
+    self.picker.setMinimumHeight(360)
+    self.picker.toggled.connect(self.toggle)
+    box.addWidget(self.picker, 1)
+    self.picker.show_bumps(view, bumps, self.marked)
+
+    def color (c, label):
+      return f'<span style="color:{c}; font-size:15px;">■</span> {label}'
+
+    legend = QLabel("&nbsp;&nbsp; ".join([color(SIGNAL, "signal bump"), color(sketch.PILLAR, "ground bump"),
+                                          color(sketch.METAL, "interposer metal"), color(DIE_METAL, "die metal")])
+                    + "&nbsp;&nbsp; Zoom: mouse wheel. Move: right mouse button.")
+    legend.setWordWrap(True)
+    legend.setStyleSheet("color: #6b7785;")
+    box.addWidget(legend)
+    self.count = QLabel()
+    box.addWidget(self.count)
+    if dropped:
+      note = QLabel(f"{dropped} signal bump(s) of the last split are not in this model any more.")
+      note.setStyleSheet("background: #fff6e0; padding: 4px;")
+      box.addWidget(note)
+    self.buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+    self.buttons.button(QDialogButtonBox.Ok).setText("Split")
+    self.buttons.accepted.connect(self.accept)
+    self.buttons.rejected.connect(self.reject)
+    box.addWidget(self.buttons)
+    self._update()
+
+  def toggle (self, index):
+    self.marked ^= {index}
+    self.picker.set_marked(self.marked)
+    self._update()
+
+  def _update (self):
+    n, total = len(self.marked), len(self.bumps)
+
+    def count (k, what):
+      return f"{k} {what}" if k == 1 else f"{k} {what}s"
+
+    self.count.setText(f"<b>{count(n, 'signal bump')}</b> {'becomes a port' if n == 1 else 'become ports'}, "
+                       f"{count(total - n, 'ground bump')} {'stays' if total - n == 1 else 'stay'} copper."
+                       if n else "Click at least one signal bump.")
+    whole = sorted({b.die for b in self.bumps} - {self.bumps[i].die for i in self.marked})
+    if n and whole:
+      self.count.setText(self.count.text() + f" {', '.join(whole)} {'has' if len(whole) == 1 else 'have'} no signal "
+                         "bump: not split, in the interposer's model.")
+    self.buttons.button(QDialogButtonBox.Ok).setEnabled(n > 0)
+
+  def points (self):
+    """the centers of the signal bumps, in the order of the bumps"""
+    return [list(self.bumps[i].center) for i in sorted(self.marked)]
+
+
+class SplitDoneDialog (QDialog):
+  """After the split: what to do next"""
+
+  def __init__ (self, parent, result):
+    """result: split.SplitResult"""
+    super().__init__(parent)
+    self.setWindowTitle("Split at the bumps")
+    self.setMinimumWidth(460)
+    box = QVBoxLayout(self)
+    pieces = ", ".join(result.pieces)
+    text = QLabel(f"<b>Next: simulate it in setupEM</b>"
+                  f"<ol><li>setupEM opens the split model: its pieces ({escape(pieces)}) are in the list of models. "
+                  "Their frequencies, mesh and solver settings are the same for all pieces.</li>"
+                  "<li>Press <b>Start Simulation</b>. setupEM runs the pieces one after another and joins the "
+                  "results.</li></ol>")
+    text.setWordWrap(True)
+    box.addWidget(text)
+    folder, name = os.path.split(os.path.abspath(result.path))
+    lines = [f"Your split model: {name} in {folder}, the pieces in {os.path.basename(result.folder)}"]
+    lines += result.notes
+    where = QLabel("<br>".join(escape(line) for line in lines))
+    where.setWordWrap(True)
+    where.setStyleSheet("color: #6b7785;")
+    box.addWidget(where)
+    buttons = QDialogButtonBox()
+    buttons.addButton("Open in setupEM", QDialogButtonBox.AcceptRole).setDefault(True)
     buttons.addButton("Close", QDialogButtonBox.RejectRole)
     buttons.accepted.connect(self.accept)
     buttons.rejected.connect(self.reject)

@@ -196,6 +196,7 @@ def window_pictures ():
     os.remove(settings)
   window.open_file(ex.CHIPLET)
   shot("3_open.png")
+  window.set_simulation("thermal")
   window.set_stackup("interposer", ex.INTERPOSER_STACKUP)
   window.set_stackup("U1", ex.DIE_STACKUP)
   window.edit(lambda a: a.load_material_file(ex.MATERIALS))
@@ -208,10 +209,10 @@ def window_pictures ():
   report = json.loads(json.dumps(layout.save_layout(window.assembly, window.result,
                                                     os.path.join(tempfile.mkdtemp(), "t582_assembly_thermal.gds"),
                                                     thermal=True)))
-  dialog = SaveLayoutDialog(window, None, exports=1)
-  dialog.thermal.setChecked(True)
+  dialog = SaveLayoutDialog(window, None, thermal=True)
   for widget, name in ((dialog, "4_save.png"),
-                       (NextStepDialog(window, "C:/my_chips/t582_assembly_thermal.gds", report), "4_next.png")):
+                       (NextStepDialog(window, "C:/my_chips/t582_assembly_thermal.gds", report, thermal=True),
+                        "4_next.png")):
     widget.setAttribute(Qt.WA_DontShowOnScreen)
     widget.show()
     shot(name, widget)
