@@ -60,8 +60,6 @@
 #   from chiplet_xml_composer import compose
 #   compose(chiplet_path=..., stackup_map=..., ...)
 
-__version__ = "1.2.0"
-
 import argparse
 import ast
 import copy
@@ -73,6 +71,8 @@ from decimal import Decimal
 
 import chiplet_format_io as cfio
 from gds2palace import stackup_reader
+
+from ._version import __version__
 
 
 class ComposeError (Exception):
@@ -1481,6 +1481,7 @@ def main (argv=None):
       description="Stitch several per-chiplet stackup XML files into one combined stackup "
                   "XML, driven by a .chiplet assembly file (see "
                   "https://github.com/IHP-GmbH/chiplet-system-spec).")
+  parser.add_argument("--version", action="version", version=f"chiplet_xml_composer {__version__}")
   parser.add_argument("--chiplet-file", required=True, help="path to the .chiplet assembly file")
   parser.add_argument("--stackup", metavar="TECH=PATH", action=_kv_action("TECH=PATH"),
                        default={}, dest="stackup_map",

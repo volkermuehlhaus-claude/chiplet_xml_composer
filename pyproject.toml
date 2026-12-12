@@ -29,7 +29,7 @@ chiplet_xml_composer = "chiplet_xml_composer.composer:main"
 chiplet_xml_composer_gui = "chiplet_xml_composer.gui:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "chiplet_xml_composer.__version__"}
+version = {attr = "chiplet_xml_composer._version.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

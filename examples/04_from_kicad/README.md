@@ -110,6 +110,13 @@ on the interposer, one on the chip.
 2. Look at the list of layers: they have names, and you see only what you need: the top metals, the bumps, and your
    rectangle. If you see a long list of SG13G2 layers instead, choose **File > Load Layer Properties** and open the
    `.lyp` file from step 5.
+
+   <img src="images/6_layers.png" alt="KLayout with the saved layout: the Layers list has a group for the interposer, for U1 and for the bumps, with the layer names of the combined stackup" width="750">
+
+   *The Layers list, as the composer made it: a group for each part, with the names of the combined stackup. The
+   layers of U1 end in `_2` or `_3`: each name may occur only once in the assembly, and the interposer and U2 use
+   some of the same names. Shown are only the metals where
+   ports go, the bumps, and your rectangle (red).*
 3. Look at the EM panel: its stackup is the `.xml` file from step 5. If it is another one, choose that file there.
 4. Press **EM Port**. Hold **Shift** and click into the gap where the picture shows **port 1**. The
    dialog shows **Target layer** `TopMetal2`, the metal of the interposer. Press OK.

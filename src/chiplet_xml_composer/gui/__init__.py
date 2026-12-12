@@ -21,11 +21,14 @@
 import argparse
 import sys
 
+from .._version import __version__
+
 
 def main (argv=None):
   parser = argparse.ArgumentParser(prog="chiplet_xml_composer_gui",
                                    description="Combine the stackups of an interposer and the dies on it.")
   parser.add_argument("file", nargs="?", help=".chiplet file to open")
+  parser.add_argument("--version", action="version", version=f"chiplet_xml_composer {__version__}")
   args = parser.parse_args(argv)
   try:
     from PySide6.QtCore import QSettings, Qt

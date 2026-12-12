@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QFrame, QMainWindow, QMenu, QMessageBox, QProgressDialog, QScrollArea, QSplitter, QTabWidget,
     QVBoxLayout, QWidget)
 
-from .. import layout, sketch
+from .. import __version__, layout, sketch
 from ..assembly import Assembly, AssemblyError, save_stackup, shipped_stackups
 from . import klayout
 from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog
@@ -375,7 +375,7 @@ class MainWindow (QMainWindow):
     self.klayout_action.setEnabled(self.result.ok() and places)
     self.setupem_action.setEnabled(self.result.ok() and importlib.util.find_spec("setupEM") is not None)
     name = os.path.basename(self.assembly.path) or "new assembly"
-    self.setWindowTitle(f"{'*' if self.dirty else ''}{name} - {TITLE}")
+    self.setWindowTitle(f"{'*' if self.dirty else ''}{name} - {TITLE} {__version__}")
 
   def _built (self):
     return self.result if self.result.tree is not None else None

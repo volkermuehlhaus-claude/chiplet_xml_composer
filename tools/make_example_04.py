@@ -49,6 +49,46 @@ view.zoom_box(box)
 view.save_image(%r, %d, %d)
 """
 
+# KLayout's window with the saved layout: the Layers list shows the names from the .lyp file. Run with the GUI
+# (not -z), so that the window is drawn; with klayout_em_export installed, it loads the .lyp by itself.
+WINDOW = """
+import pya
+app = pya.Application.instance()
+window = app.main_window()
+
+
+def settle(n=40):
+    for _ in range(n):
+        app.process_events()
+
+
+def value(v):
+    return v() if callable(v) else v
+
+
+try:
+    window.resize(1500, 860)
+    window.load_layout(%r, 1)
+    view = window.current_view()
+    settle()
+    if not any("(interposer)" in node.name for node in view.each_layer()):
+        view.load_layer_props(%r, True)          # without the plug-in
+    view.set_config("background-color", "#ffffff")
+    view.set_config("grid-visible", "false")
+    view.max_hier()
+    docks = {value(w.windowTitle): w for w in window.findChildren() if type(w).__name__.startswith("QDockWidget")}
+    for title, dock in docks.items():
+        if title != "Layers":
+            dock.hide()
+    window.resizeDocks([docks["Layers"]], [430], pya.Qt.Horizontal)
+    settle()
+    view.zoom_box(pya.DBox(%r, %r, %r, %r))
+    settle(80)
+    window.grab().save(%r)
+finally:
+    app.exit(0)
+"""
+
 
 def window_pictures ():
   from chiplet_xml_composer.gui.layout_view import NextStepDialog, SaveLayoutDialog
@@ -112,6 +152,24 @@ def klayout_picture (gds, layers, out, width=1100, height=520):
     draw.multiline_text((tx, ty), text, fill="#a00000", font=font, anchor="mm", align="center",
                         stroke_width=5, stroke_fill="white")
   image.save(out)
+
+
+def layers_window (gds, out):
+  """KLayout's window with the saved layout and its layer names. KLayout opens for a few seconds; its settings
+  are not saved (-t), and those of klayout_em_export go to a scratch file."""
+  import em_cli
+  x1, y1, x2, y2 = AREA
+  with tempfile.TemporaryDirectory() as folder:
+    script = os.path.join(folder, "window.py")
+    with open(script, "w") as f:
+      f.write(WINDOW % (gds, layout_file(gds), x1 - 15, y1 - 15, x2 + 15, y2 + 15, out))
+    env = dict(os.environ, KLAYOUT_EM_EXPORT_SETTINGS=os.path.join(folder, "settings.json"))
+    subprocess.run([em_cli.find_klayout(), "-t", "-r", script], check=True, timeout=180, env=env)
+
+
+def layout_file (gds):
+  from chiplet_xml_composer import layout
+  return layout.layers_path(gds)
 
 
 def model_picture (gds, stackup, out):
@@ -187,6 +245,7 @@ def main ():
     out = os.path.join(DONE, "assembly_em.gds")
     em("export", gds=ports, out=out)
     klayout_picture(ports, layout.layers_path(gds), os.path.join(IMAGES, "6_ports.png"))
+  layers_window(gds, os.path.join(IMAGES, "6_layers.png"))
   # the settings for setupEM: files from the same folder. Without air_around, setupEM would take the margin for it
   path = os.path.join(DONE, "assembly_em.simcfg")
   with open(path) as f:

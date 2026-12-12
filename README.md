@@ -9,6 +9,30 @@ assembly with [setupEM](https://github.com/VolkerMuehlhaus/setupEM) or
 
 *Two SG13G2 dies, mounted face down on an IHP interposer. This is [example 03](examples/03_two_dies/).*
 
+## Why this tool
+
+IHP's [Open ADK](https://github.com/IHP-GmbH/IHP-Open-ADK) is the kit for designing chips on an interposer. You place
+the dies in KiCad, export the assembly, check it with DRC and LVS, and look at it in 3D. For EM simulation, there are
+stackup files for each technology on its own: for SG13G2 in gds2palace, for the interposer in its PDK.
+
+What the kit does not give you is an EM model of the whole assembly. IHP's documentation says so itself:
+"There is no committed path from the ADK into a solver in this release, and no interface for one is defined"
+([Analysis and automation](https://github.com/IHP-GmbH/IHP-Open-ADK-docs/blob/996c6c17e454c8af826cbdc67a9631159cbfa0fb/docs/roadmap/02_analysis_and_automation.rst), release v2026.12). For IHP's own published
+EM results, the stackups of the assemblies were "composed by hand"
+([Multiphysics](https://github.com/IHP-GmbH/IHP-Open-ADK-docs/blob/996c6c17e454c8af826cbdc67a9631159cbfa0fb/docs/tools/08_multiphysics.rst)).
+
+This tool fills that gap:
+
+| An EM model of the assembly needs | The Open ADK has | chiplet_xml_composer adds |
+|---|---|---|
+| One stackup for interposer, bumps and all dies | a stackup per technology, and the height of each bump type | the combined stackup: each die at its height, turned over if it is a flip chip, with its own layer names and GDS numbers |
+| One layout with all chips | the place of each die, and a GDS file per part | one GDS file for the simulation: dies placed and mirrored, each on its own layers, outlines added (in the window, for an assembly from KiCad) |
+| Material values of the bumps | the names of the bump materials | their conductivities, for the usual bump metals |
+
+The result is an ordinary stackup and layout for [setupEM](https://github.com/VolkerMuehlhaus/setupEM) and gds2palace.
+Ports are added in KLayout with [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), which knows
+the layers of the assembly.
+
 ## How it works
 
 <img src="doc/images/overview.svg" alt="Stackups, assembly and bumps go in, one combined stackup comes out" width="800">
@@ -47,19 +71,34 @@ chiplet_xml_composer \
     -o combined.xml
 ```
 
-The installation needs Python and takes care of `gds2palace` (0.15.0 or newer) and IHP's
+Version 0.3.0. The installation needs Python and takes care of `gds2palace` (0.15.0 or newer) and IHP's
 `.chiplet` reader. The window also needs [setupEM](https://github.com/VolkerMuehlhaus/setupEM); without it,
 `pip install -e .` is enough.
 
 ## Examples
 
-| | | |
-|---|---|---|
-| [<img src="examples/01_direct_bond/model_3d.png" alt="Example 01" width="260">](examples/01_direct_bond/) | [<img src="examples/02_flip_chip_cupillar/model_3d.png" alt="Example 02" width="260">](examples/02_flip_chip_cupillar/) | [<img src="examples/03_two_dies/model_3d.png" alt="Example 03" width="260">](examples/03_two_dies/) |
-| **[01 Direct bond](examples/01_direct_bond/)**: a die face up on the interposer | **[02 Flip chip](examples/02_flip_chip_cupillar/)**: a die face down on copper pillars | **[03 Two dies](examples/03_two_dies/)**: a connection from chip to chip |
-
-**[04 From KiCad](examples/04_from_kicad/)** is a story with pictures: step by step from a KiCad export to the
-simulation model.
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="examples/01_direct_bond/"><img src="examples/01_direct_bond/model_3d.png" alt="Example 01 Direct bond" width="400"></a><br>
+<b><a href="examples/01_direct_bond/">01 Direct bond</a></b>: a die face up on the interposer
+</td>
+<td width="50%" valign="top">
+<a href="examples/02_flip_chip_cupillar/"><img src="examples/02_flip_chip_cupillar/model_3d.png" alt="Example 02 Flip chip" width="400"></a><br>
+<b><a href="examples/02_flip_chip_cupillar/">02 Flip chip</a></b>: a die face down on copper pillars
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="examples/03_two_dies/"><img src="examples/03_two_dies/model_3d.png" alt="Example 03 Two dies" width="400"></a><br>
+<b><a href="examples/03_two_dies/">03 Two dies</a></b>: a connection from chip to chip
+</td>
+<td width="50%" valign="top">
+<a href="examples/04_from_kicad/"><img src="examples/04_from_kicad/images/7_model.png" alt="Example 04 From KiCad" width="400"></a><br>
+<b><a href="examples/04_from_kicad/">04 From KiCad</a></b>: step by step from a KiCad export to the simulation model, with pictures
+</td>
+</tr>
+</table>
 
 ## Documentation
 
