@@ -48,6 +48,19 @@ Export for EM writes the devices table of its port map. A die without an EM expo
 the window lists what was done, e.g. `U1: 1 device replaced by 2 ports`, and
 `Without an EM export, devices as drawn: U2`.
 
+**What the window writes into a `.chiplet` file**, besides the dies and how they are mounted:
+
+- `connection_stacks`: the bump types the dies use, with the window's heights (from the bump file, or changed under
+  **Bumps**). An entry of the file with the same heights stays as it is.
+- `technologies`: a part's technology is `sg13g2`, `sg13cmos5l`, `intm4tm2`, `sky130` or `gf180mcu` when the
+  stackup file's name has it (`SG13G2_FEM_200um.xml`), if no other stackup file has that name already; else the file's name.
+  The names are those of chiplet-studio and the KiCad plug-in.
+
+If the file's `connection_stacks` has other heights for a bump type than the window, the window gives a hint:
+`The .chiplet file has other heights for the bumps <type> (...) than the window (...). The model uses the window's, and
+a .chiplet file saved here gets them.` **Use the file's heights** takes the file's. With other layers than the bump
+file, the hint says `other layers` and has no button.
+
 **The checks of a die's export.** A problem stops the save, and nothing is written; a note is shown after the save.
 `<kind>` is EM or thermal.
 

@@ -68,12 +68,21 @@ become vias between the interposer's top metal and the die's. Their heights come
 ADK; their size and position come from the drawing. A bump that is not drawn is not in the model. Around the bumps,
 the gap between die and interposer is filled with underfill, inside the die's outline.
 
+If the `.chiplet` file gives the bumps other heights, the window says so and uses its own. **Use the file's heights**
+takes those of the `.chiplet` file.
+
 ### The tool warns that my die's thickness differs. Which one is right?
 
 The `.chiplet` file gives the die's thickness, and so does its stackup. The tool uses the stackup and warns when
 the two differ. Find out which one your die really has. If a variable of the stackup changes the die's thickness
 one to one, such as the substrate thickness, the window offers to set it so that the die gets the `.chiplet` value
 (**Use … µm**).
+
+### Can I open the assembly in chiplet-studio?
+
+Yes. A `.chiplet` file from KiCad stays as it is: the window never changes it. A `.chiplet` file that the window
+saves has the bumps with their heights and the technology names that chiplet-studio knows (`sg13g2`, `intm4tm2`), so
+the dies sit at the same height there. It has no die positions, though: those come from KiCad.
 
 ### Where do the bump material values come from?
 

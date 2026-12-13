@@ -140,7 +140,7 @@ uses it: it places each die's layout and saves the assembly's layout (`layout.py
 | `components[].io_pads` | no | |
 | `components[].metadata` | no | |
 | `components[].array` | no | Even for `type: die_array`; the array is not expanded. |
-| `connection_stacks` (top-level) | no | Never read, inlined or not - see [CHIPLET_FORMAT.md](CHIPLET_FORMAT.md) for why. |
+| `connection_stacks` (top-level) | window | Never read for the merge, inlined or not - see [CHIPLET_FORMAT.md](CHIPLET_FORMAT.md) for why. The window compares the heights with the bump file (a hint, fix **Use the file's heights**) and writes the block for the bumps the dies use when it saves a `.chiplet` file. |
 | `interposer`, `interconnect` (top-level adapter blocks) | no | |
 | `interfaces[]` | no | |
 | `netlist` | no | |

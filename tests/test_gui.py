@@ -272,6 +272,22 @@ def test_examples(window):
         assert window.result.ok() and not window.result.problems and window.assembly.needs_new_name()
 
 
+def test_bump_heights_of_the_file(window, tmp_path):
+    """Other bump heights in the .chiplet file: the hint's button takes them, and Undo goes back"""
+    w = window
+    layers = [{"name": "CuPillar", "material": "Cu", "height": 31.5, "diameter": 44.0},
+              {"name": "SnAgCap", "material": "SnAg", "height": 16.0, "diameter": 44.0}]
+    assert w.open_file(kicad(tmp_path, connection_stacks={"cupillar_opt1": {"layers": layers}}))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    assert w.problems.fix.text() == "Use the file's heights"
+    w.problems.fix.click()
+    assert w.assembly.bump_heights == {"cupillar_opt1": [31.5, 16.0]} and w.result.ok()
+    assert w.problems.fix.text() == "Use 750 µm"                     # the next hint
+    w.undo()
+    assert w.assembly.bump_heights == {} and "bump_heights" in [p.fix for p in w.problems.problems]
+
+
 def test_file_from_kicad(window, monkeypatch, tmp_path):
     w = window
     path = kicad(tmp_path)

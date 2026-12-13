@@ -106,7 +106,9 @@ or in addition to, the one value.
 - `connection_stacks`. This is the `.chiplet` file's own optional, inlined version of a
   connection stack. Even when a `.chiplet` file self-contains this block, it never carries a GDS
   layer number. See the next section. `interconnect_methods.json` is the only source this tool
-  reads for that.
+  reads for that. The window compares the heights with it and gives a hint when they differ. When it
+  saves a `.chiplet` file, it writes this block for the bumps the dies use, so that other tools
+  (chiplet-studio) put the dies at the same height.
 - `interfaces[]`, `io_pads[]`, `netlist`, `flow`, `interposer.adapter`, `interconnect.adapter`.
   None of these affect a stackup merge.
 - `type: substrate` components. These are silently skipped. This is not an error. Nothing in a

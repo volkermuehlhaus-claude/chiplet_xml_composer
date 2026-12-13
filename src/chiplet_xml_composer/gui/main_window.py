@@ -416,6 +416,8 @@ class MainWindow (QMainWindow):
       self.edit_material(problem.value)
     elif problem.fix == "thickness":
       self.edit(lambda a: a.use_thickness(a.part(part)))
+    elif problem.fix == "bump_heights":
+      self.edit(lambda a: a.use_file_bump_heights(problem.value))
     elif problem.fix == "underfill_layer":
       number = self.assembly.free_underfill_layer(self.result)
       self.edit(lambda a: setattr(a.part(part), "underfill_layer", number))

@@ -46,6 +46,9 @@ SHIPPED = "gds2palace:"       # in the settings file: a stackup that ships with 
 DEFAULT_OUTLINE_LAYER = 39    # chip outline (EdgeSeal) of the IHP technologies
 FIRST_UNDERFILL_LAYER = 900
 UNDERFILL = "Underfill"       # its name in the material file
+# technology names that chiplet-studio and the KiCad plug-in know: a stackup file with one of them in its name
+# ("SG13G2_FEM_200um.xml", "interposer_IntM4TM2.xml") gets it as its technology in the .chiplet file
+KNOWN_TECHNOLOGIES = ("sg13g2", "sg13cmos5l", "intm4tm2", "sky130", "gf180mcu")
 _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
@@ -88,7 +91,7 @@ class Problem:
   def fix_label (self):
     return {"stackup": "Choose stackup...", "add_die": "Add die", "bump_file": "Load bump file...",
             "bump": "Choose bump",
-            "material": "Enter value...", "thickness": f"Use {self.value} µm",
+            "material": "Enter value...", "thickness": f"Use {self.value} µm", "bump_heights": "Use the file's heights",
             "underfill_layer": "Use another layer"}.get(self.fix, "")
 
 
@@ -237,6 +240,24 @@ def _float (text):
     return None
 
 
+def _stack_layers (stack):
+  """[(name, height)] of a connection stack ({"layers": [...]}), heights to 1 nm; [] if it has none that can be read"""
+  layers = stack.get("layers") if isinstance(stack, dict) else None
+  if not isinstance(layers, list):
+    return []
+  found = []
+  for layer in layers:
+    height = _float(layer.get("height")) if isinstance(layer, dict) else None
+    if height is None:
+      return []
+    found.append((str(layer.get("name") or ""), round(height, 3)))
+  return found
+
+
+def _heights_text (layers):
+  return ", ".join(f"{name} {height:g} µm" for name, height in layers)
+
+
 def _load_json (path):
   try:
     with open(path, encoding="utf-8") as f:
@@ -375,15 +396,20 @@ class Assembly:
         p.variables = {k: v for k, v in p.variables.items() if k in known}
 
   def _technology_for (self, path, part):
-    """A technology name for a stackup file: that of a part with this file, or the file's name"""
+    """A technology name for a stackup file: that of a part with this file, a name other tools know (sg13g2,
+       intm4tm2, ...), the part's own, or the file's name"""
     others = [p for p in self.parts if p is not part]
     for p in others:
       if p.stackup and p.technology and _same_file(p.stackup, path):
         return p.technology
-    if part.technology and not any(p.technology == part.technology for p in others):
-      return part.technology
+    taken = {p.technology for p in others}
     base = re.sub(r"[^a-z0-9_]+", "_", os.path.splitext(os.path.basename(path))[0].lower()).strip("_")
-    return composer._unique_name({p.technology for p in others}, base or "technology")
+    known = next((word for word in base.split("_") if word in KNOWN_TECHNOLOGIES), "")
+    if known and known not in taken:
+      return known
+    if part.technology and part.technology not in taken:
+      return part.technology
+    return composer._unique_name(taken, base or "technology")
 
   def set_flipped (self, die, flipped):
     """Face up or flip chip. A flip chip gets bumps, a face-up die loses them."""
@@ -536,7 +562,49 @@ class Assembly:
     # what is neither interposer nor die, e.g. a substrate
     components += [c for c in old if c.get("id") not in self.file_parts and self.part(c.get("id")) is None]
     doc["components"] = components
+    stacks = self._connection_stacks(doc.get("connection_stacks"))
+    if stacks:
+      # before the components, where the KiCad plug-in puts them
+      doc = {key: value for key, value in doc.items() if key not in ("connection_stacks", "components")}
+      doc["connection_stacks"], doc["components"] = stacks, components
     return doc
+
+  def _connection_stacks (self, old):
+    """The connection_stacks of the .chiplet file: those of the file, and the bumps the dies use with the heights
+       of the window, so that other tools (chiplet-studio) put the dies at the same height"""
+    stacks = dict(old) if isinstance(old, dict) else {}
+    methods = self.bump_data().get("methods", {})
+    for name in dict.fromkeys(die.bump for die in self.dies if die.bump):
+      layers = [{key: layer[key] for key in ("name", "material", "height", "diameter") if key in layer}
+                for layer in methods.get(name, {}).get("connection_stack", {}).get("layers", [])]
+      if not layers or _stack_layers(stacks.get(name)) == _stack_layers({"layers": layers}):
+        continue
+      entry = dict(stacks[name]) if isinstance(stacks.get(name), dict) else {}
+      entry.setdefault("description", methods[name].get("description") or name)
+      entry["layers"] = layers
+      stacks[name] = entry
+    return stacks
+
+  def file_bump_heights (self, name):
+    """The heights of the layers of a bump type in the .chiplet file, if they are other than the window's and the
+       layers are the same; else None"""
+    ours = _stack_layers({"layers": self.bumps().get(name, [])})
+    theirs = _stack_layers((self.document.get("connection_stacks") or {}).get(name)
+                           if isinstance(self.document.get("connection_stacks"), dict) else None)
+    if not ours or not theirs or ours == theirs or [l[0] for l in ours] != [l[0] for l in theirs]:
+      return None
+    return [height for _, height in theirs]
+
+  def use_file_bump_heights (self, name):
+    """Take the bump heights of the .chiplet file"""
+    heights = self.file_bump_heights(name)
+    if heights is not None:
+      original = [float(layer["height"]) for layer in
+                  self._bumps.get("methods", {}).get(name, {}).get("connection_stack", {}).get("layers", [])]
+      if original == heights:
+        self.bump_heights.pop(name, None)
+      else:
+        self.bump_heights[name] = heights
 
   def check (self):
     """Problems that show without building the stackup."""
@@ -563,6 +631,7 @@ class Assembly:
     bumps, materials = self.bumps(), self.materials()
     missing = {}
     layers = {}
+    compared = set()        # bump types compared with the .chiplet file
     for die in self.dies:
       if not die.bump:
         if die.flipped:
@@ -580,6 +649,7 @@ class Assembly:
       if not die.flipped:
         found.append(Problem(f"{die.id} is mounted face up, but has bumps. They go through its silicon.",
                              die.id, "bump", error=False))
+      found += self._check_file_bumps(die, compared)
       if sum(layer["height"] for layer in bumps[die.bump]) > 0:
         for name in self.materials_of(die):
           if name not in materials:
@@ -594,6 +664,23 @@ class Assembly:
           else "The underfill has no permittivity yet."
       found.append(Problem(text, die_id, "material", name))
     return found
+
+  def _check_file_bumps (self, die, compared):
+    """A hint if the .chiplet file has other bump heights for the bumps of a die than the window"""
+    stacks = self.document.get("connection_stacks")
+    if die.bump in compared or not isinstance(stacks, dict) or die.bump not in stacks:
+      return []
+    compared.add(die.bump)
+    ours, theirs = _stack_layers({"layers": self.bumps()[die.bump]}), _stack_layers(stacks[die.bump])
+    if not theirs or ours == theirs:
+      return []
+    heights = self.file_bump_heights(die.bump) is not None
+    text = (f"The .chiplet file has other heights for the bumps {die.bump} ({_heights_text(theirs)}) than the "
+            f"window ({_heights_text(ours)})." if heights else
+            f"The .chiplet file has other layers for the bumps {die.bump} ({_heights_text(theirs)}) than the "
+            f"bump file ({_heights_text(ours)}).")
+    text += " The model uses the window's, and a .chiplet file saved here gets them."
+    return [Problem(text, die.id, "bump_heights" if heights else "", die.bump, error=False)]
 
   def build (self):
     """Combine the stackups.

@@ -21,6 +21,11 @@
   the joined result. [Devices of the dies, for EM](GUI.md#devices-of-the-dies-for-em).
 - **Simulation: EM | Thermal** at the top of the right column: chosen first, for the whole assembly, kept with it.
 - The file dialogs start in the folder the window was started in, until an assembly is open.
+- A `.chiplet` file saved by the window has the bumps of the dies with their heights, and the technology names that
+  chiplet-studio and the KiCad plug-in know (`sg13g2`, `intm4tm2`, ...). So chiplet-studio shows the dies at the
+  same height. [Save your assembly](GUI.md#save-your-assembly). The `.chiplet` files of examples 02 and 03 have
+  the bumps, too.
+- If a `.chiplet` file gives other bump heights than the window, a hint says so: **Use the file's heights**.
 - The window remembers the layout you saved last: after opening the assembly again, Split at the bumps and Open
   in setupEM go on from it.
 

@@ -71,6 +71,12 @@ The settings file also remembers the layout you saved last (**File > Save layout
 assembly again, the window goes on from it: **Split at the bumps** and **Open in setupEM** take it and its exported
 model, without saving the layout again. If you change the assembly after that save, it asks for a new save.
 
+The `.chiplet` file is also read by IHP's other tools, such as [chiplet-studio](https://github.com/IHP-GmbH/chiplet-studio).
+So that they show the dies at the same height, the window writes the bumps the dies use, with their heights. A
+technology is named `sg13g2`, `sg13cmos5l` or `intm4tm2` when the stackup file's name has it
+(`SG13G2_FEM_200um.xml`): those are the names the other tools know. A second, different stackup file of the same
+technology gets its own name, from the file's name.
+
 ## You have a .chiplet file from KiCad
 
 Open it, or drop it on the window. Dies, mounting and bumps are read from it. You only choose the stackup files.
@@ -255,6 +261,8 @@ the solder ball `sbump_sac305`, and IHP's demo bump `vendorx_microbump`. They co
 For other bumps, choose **Load bump file...** at the end of the **Bumps** list, and open the `interconnect_methods.json`
 that describes them, for example from your bump vendor. Its bump types come in addition to IHP's. A `.chiplet` file
 from KiCad also lists the bumps, with their heights, but not their GDS layers. So the window still needs the bump file.
+If the `.chiplet` file gives other heights than the window, a hint says so. The model uses the window's heights;
+**Use the file's heights** takes those of the `.chiplet` file instead.
 
 That file has no conductivities. The window knows the usual metals and fills in their values: copper, solders with
 tin-silver, SAC305, tin-lead or gold-tin, pure tin, gold and indium. It only asks for a material that it does not know.
