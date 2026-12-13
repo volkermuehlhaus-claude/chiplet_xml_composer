@@ -52,7 +52,7 @@ result.
 
 ## Before you start
 
-- Install the window: `pip install -e ".[gui]"` in the repository folder. This brings setupEM (0.24.0 or newer)
+- Install the window: `pip install -e ".[gui]"` in the repository folder. This brings setupEM (0.25.0 or newer)
   and gds2palace (0.16.0 or newer).
 - For steps 1, 4 and 7: [KLayout](https://www.klayout.de) with the plug-in
   [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), 0.9.0 or newer, and

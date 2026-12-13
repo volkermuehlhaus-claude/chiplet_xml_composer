@@ -14,7 +14,7 @@
 
 **New**
 - **Split at the bumps** (File menu, EM): the exported model of the assembly becomes a setupEM set of pieces, cut
-  in the middle of the bumps. One Start Simulation runs them and joins the results. Needs setupEM 0.24.0.
+  in the middle of the bumps. One Start Simulation runs them and joins the results. Needs setupEM 0.25.0.
   [How to use it](GUI.md#split-the-em-model-at-the-bumps).
 - **Devices of the dies, for EM**: a die's EM export from the KLayout plug-in (0.9.0) brings its device ports
   and REF patches into the assembly. The split writes a port map, so Create Circuit puts the PDK models back on
