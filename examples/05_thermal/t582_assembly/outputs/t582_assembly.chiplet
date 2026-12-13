@@ -1,0 +1,90 @@
+format_version: '1.0'
+assembly:
+  name: t582_assembly
+  units: um
+interposer:
+  adapter: intm4tm2
+technologies:
+  intm4tm2:
+    description: Imported from KiCad
+    layer_properties: ${INTERPOSER_PDK_ROOT}/libs.tech/klayout/tech/intm4tm2.lyp
+    dbu: 0.001
+  sg13g2:
+    description: Imported from KiCad
+    layer_properties: ${GDS_TO_KICAD_ROOT}/pdks/sg13g2.lyp
+    dbu: 0.001
+connection_stacks:
+  cupillar_opt1:
+    description: PacTech Cu Pillar, Table 6.1 Option 1 (35um opening)
+    layers:
+    - name: CuPillar
+      material: Cu
+      height: 28.0
+      diameter: 44.0
+    - name: SnAgCap
+      material: SnAg
+      height: 16.0
+      diameter: 44.0
+  cupillar_opt2:
+    description: PacTech Cu Pillar, Table 6.1 Option 2 (40um opening)
+    layers:
+    - name: CuPillar
+      material: Cu
+      height: 32.0
+      diameter: 49.0
+    - name: SnAgCap
+      material: SnAg
+      height: 16.0
+      diameter: 49.0
+  cupillar_opt3:
+    description: PacTech Cu Pillar, Table 6.1 Option 3 (45um opening)
+    layers:
+    - name: CuPillar
+      material: Cu
+      height: 42.0
+      diameter: 54.0
+    - name: SnAgCap
+      material: SnAg
+      height: 19.0
+      diameter: 54.0
+  sbump_sac305:
+    description: PacTech SAC305 solder bump (80um ball)
+    layers:
+    - name: SolderBall
+      material: SAC305
+      height: 80.0
+      diameter: 80.0
+components:
+- id: interposer
+  type: interposer
+  anchor: bbox_center
+  technology: intm4tm2
+  layout: layout/t582_assembly_interposer.gds
+  top_cell: INTERPOSER
+  dimensions:
+    width: 1660.0
+    height: 360.0
+    thickness: 250.0
+  position:
+    x: 830.0
+    y: 180.0
+    z: 0.0
+  attachment_surface_z: 10.8103
+- id: U1
+  type: die
+  anchor: gds_origin
+  technology: sg13g2
+  connection: cupillar_opt1
+  layout: ../chiplets/T582_die.gds
+  orientation: flip_chip
+  dimensions:
+    width: 580.0
+    height: 390.0
+    thickness: 200.0
+  position:
+    x: 1045.0
+    y: 70.0
+    z: 54.8103
+  rotation:
+    z: 0.0
+  top_cell: T582_BEOL_D1_300u

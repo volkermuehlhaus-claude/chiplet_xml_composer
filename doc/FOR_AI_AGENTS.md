@@ -110,9 +110,10 @@ All `KEY=VALUE` flags split on the first `=` only; a component id or technology 
 
 ## Which input fields are read
 
-Flat reference: for every field below, "yes" means `chiplet_xml_composer` reads it, "no" means
-it's parsed by `chiplet_format_io`/`json.load` but never used, and "n/a" means it's structurally
-irrelevant here (e.g. a field of a block type that's skipped entirely).
+Flat reference for the command line and `compose()`: for every field below, "yes" means they read it, "no" means
+it's parsed by `chiplet_format_io`/`json.load` but not used there, and "n/a" means it's structurally irrelevant here
+(e.g. a field of a block type that's skipped entirely). "window" means only the window (`chiplet_xml_composer_gui`)
+uses it: it places each die's layout and saves the assembly's layout (`layout.py`, see [GUI.md](GUI.md)).
 
 ### `.chiplet` fields
 
@@ -127,10 +128,10 @@ irrelevant here (e.g. a field of a block type that's skipped entirely).
 | `components[].id` | yes | Required; used as the key for `--attach`/`--boundary-layer` and for generated element names. |
 | `components[].type` | yes | Only `"interposer"` (exactly one required) and `"die"`/`"die_array"` are acted on. `"substrate"` and anything else is silently skipped. |
 | `components[].technology` | yes | Key into `--stackup`. If absent or not in the `--stackup` map, `compose()` raises `ComposeError` naming it. |
-| `components[].anchor` | no | |
-| `components[].layout`, `top_cell`, `cells` | no | GDS references; irrelevant to a Z-stack-only merge. |
-| `components[].position` | no | |
-| `components[].rotation` | no | |
+| `components[].anchor` | window | Which point of the die is at `position`: `bbox_center` or `gds_origin`. |
+| `components[].layout`, `top_cell` | window | The die's GDS file and cell, placed in the assembly's layout. `cells` is not read. |
+| `components[].position` | window | x, y of the die in the assembly's layout. |
+| `components[].rotation` | window | `z` only, in degrees. |
 | `components[].orientation` | yes | `"flip_chip"` triggers z-reversal; `"face_up"`, absent or null means no reversal. Any other value, `"face_down"` included, raises `ComposeError`: the canonical values are only `face_up` and `flip_chip` (`coord_frame_contract.md` section 2.4), and a face-down die is written `flip_chip`. |
 | `components[].connection` | yes | Falsy (absent, `None`, `""`) means "no bridging layer, direct bond." A non-empty value must resolve in `interconnect_methods.json`. |
 | `components[].dimensions.width` / `.height` | no | |
@@ -139,7 +140,7 @@ irrelevant here (e.g. a field of a block type that's skipped entirely).
 | `components[].io_pads` | no | |
 | `components[].metadata` | no | |
 | `components[].array` | no | Even for `type: die_array`; the array is not expanded. |
-| `connection_stacks` (top-level) | no | Never read, inlined or not - see [CHIPLET_FORMAT.md](CHIPLET_FORMAT.md) for why. |
+| `connection_stacks` (top-level) | window | Never read for the merge, inlined or not - see [CHIPLET_FORMAT.md](CHIPLET_FORMAT.md) for why. The window compares the heights with the bump file (a hint, fix **Use the file's heights**) and writes the block for the bumps the dies use when it saves a `.chiplet` file. |
 | `interposer`, `interconnect` (top-level adapter blocks) | no | |
 | `interfaces[]` | no | |
 | `netlist` | no | |
@@ -158,9 +159,9 @@ shape of [`test_data/interconnect_methods.json`](../test_data/interconnect_metho
 | `methods.<id>.connection_stack.layers[].name` | yes | Looked up in `layer_registry`; `ComposeError` if missing there. |
 | `methods.<id>.connection_stack.layers[].material` | yes | A name only. Must resolve in `--connection-materials`, or `ComposeError`. Must **not** also exist as a `<Material>` in any `--stackup` input - that's a collision, `ComposeError`, not a fallback source. |
 | `methods.<id>.connection_stack.layers[].height` | yes | Each via layer's own z-extent, stacked from the interposer's top metal; the sum places the die's body (`coord_frame_contract.md` 3.1), and the bondline `Thickness=` is that sum minus the interposer's dielectric above its top metal. |
-| `methods.<id>.connection_stack.layers[].diameter` | no | Read into the internal per-layer dict but not used - v1 draws a full-width via Layer with a `Boundary=`-restricted footprint, not a real per-bump-diameter shape. |
-| `layer_registry.<name>.gds_layer` | yes | Becomes the via Layer's `Layer=`. |
-| `layer_registry.<name>.gds_datatype` | no | Read into the internal dict but never written anywhere - the gds2palace stackup XML `<Layer>` element has no datatype field at all. |
+| `methods.<id>.connection_stack.layers[].diameter` | no | Read into the internal per-layer dict but not used: the bumps are the shapes drawn on `gds_layer` in the layout (see below), with their drawn size. |
+| `layer_registry.<name>.gds_layer` | yes | The layer the bumps are drawn on. Each die's bumps are a `<DerivedLayer>`: the shapes on this layer AND the die's underfill outline (`--boundary-layer`), on a free layer number; the via `<Layer>` is on that number. |
+| `layer_registry.<name>.gds_datatype` | window | Not written to the stackup: the operand has no `Datatype`, so gds2palace reads the bumps from the model's `purpose` datatypes. The window looks for the bumps on this datatype, else on datatype 0, and saves them on datatype 0. |
 | `layer_registry.<name>.material`, `.purpose` | no | The *method's* own `layers[].material` is used instead, not the registry entry's. |
 | Anything else (`fab_anchors`, `default_method`, `pitch_rules`, `fab_params`, `adapter`, ...) | no | |
 

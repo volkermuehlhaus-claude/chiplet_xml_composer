@@ -1,0 +1,13 @@
+# Temperature per heat source from the Elmer thermal result. T_mean: volume-weighted average over the heat source, T_max: its hottest mesh node.
+# dT: relative to 300 K, the lowest constant temperature of the model (for a circuit simulator's temperature rise per instance, e.g. trise / dtemp).
+# T_device: the device's temperature. method coarse: its footprint's plus the device correction R_corr (K/W at the reference conditions of the device data); detailed: the heat source's own.
+# Metal connected to a transistor (contacts, wiring above it) is not part of the correction: where it carries heat away, the device temperature is on the hot side. See 'Coarse device models' in the thermal guide.
+instance,device,pcell,layer,power_W,T_mean_K,T_max_K,dT_mean_K,dT_max_K,method,T_device_mean_K,T_device_max_K,dT_device_mean_K,dT_device_max_K,R_corr_mean_K_per_W,R_corr_max_K_per_W,note
+,"U1.npn13G2@236350,149330",npn13G2,3202,0.0125,327.653,329.696,27.6527,29.6961,coarse,361.997,367.195,61.9968,67.1952,2313.1,2640.52,
+,"U1.npn13G2@236350,157330",npn13G2,3203,0.0125,329.599,331.331,29.5994,31.3315,coarse,364.187,369.423,64.187,69.4229,2313.1,2640.52,
+,"U1.npn13G2@236350,165330",npn13G2,3204,0.0125,329.597,331.285,29.5969,31.2852,coarse,364.184,369.42,64.1843,69.4201,2313.1,2640.52,
+,"U1.npn13G2@236350,173330",npn13G2,3205,0.0125,327.597,329.596,27.5968,29.5963,coarse,361.934,367.131,61.9338,67.1312,2313.1,2640.52,
+,"U1.npn13G2@274350,131330",npn13G2,3206,0.005,320.601,321.345,20.6014,21.3449,coarse,333.514,335.391,33.5143,35.3912,2313.1,2640.52,
+,"U1.npn13G2@274350,139330",npn13G2,3207,0.005,320.83,321.479,20.8304,21.4786,coarse,333.754,335.633,33.7543,35.6328,2313.1,2640.52,
+,"U1.npn13G2@287600,131330",npn13G2,3208,0.005,320.201,321.051,20.2014,21.0505,coarse,333.095,334.969,33.0951,34.9692,2313.1,2640.52,
+,"U1.npn13G2@287600,139330",npn13G2,3209,0.005,320.32,321.098,20.3202,21.0983,coarse,333.22,335.095,33.2196,35.0945,2313.1,2640.52,

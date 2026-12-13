@@ -585,3 +585,13 @@ def test_unreadable_result_is_an_error(tmp_path, monkeypatch):
     monkeypatch.setattr(composer, "_bake_substrate_offset", lambda root: None)     # Offset + Reference
     with pytest.raises(ComposeError, match="cannot read the combined stackup"):
         compose_legacy(tmp_path, LEGACY_INTERPOSER)
+
+
+@pytest.mark.parametrize("option", [["--boundary-layer", "die1=abc"], ["--boundary-layer", "die1"],
+                                    ["--outline-layer", "die1=1.5"], ["--stackup", "sg13g2"],
+                                    ["--variable", "die1=3"]])
+def test_command_line_mistakes(capsys, option):
+    """A mistake in an option is a message of the command line, not a traceback"""
+    with pytest.raises(SystemExit) as stop:
+        main(["--chiplet-file", "x.chiplet", "-o", "x.xml"] + option)
+    assert stop.value.code == 2 and f"argument {option[0]}" in capsys.readouterr().err

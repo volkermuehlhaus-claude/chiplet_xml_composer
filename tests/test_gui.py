@@ -11,12 +11,13 @@ pytest.importorskip("PySide6")
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QSettings, Qt, QUrl              # noqa: E402
 from PySide6.QtGui import QDropEvent, QWheelEvent                                    # noqa: E402
 from PySide6.QtTest import QTest                                                     # noqa: E402
-from PySide6.QtWidgets import QApplication, QFileDialog, QLabel, QMessageBox          # noqa: E402
+from PySide6.QtWidgets import QApplication, QDialogButtonBox, QFileDialog, QLabel, QMessageBox  # noqa: E402
 
 from chiplet_xml_composer.assembly import Assembly                                     # noqa: E402
 from chiplet_xml_composer import layout                                              # noqa: E402
 from chiplet_xml_composer.gui import klayout, main_window                            # noqa: E402
-from chiplet_xml_composer.gui.layout_view import NextStepDialog, SaveLayoutDialog    # noqa: E402
+from chiplet_xml_composer.gui.layout_view import (                                    # noqa: E402
+    NextStepDialog, SaveLayoutDialog, SplitDialog, SplitDoneDialog)
 from chiplet_xml_composer.gui.panels import MaterialDialog                           # noqa: E402
 from test_assembly import KICAD, board, kicad, read                                         # noqa: E402
 from test_composer import DIE, EX, INTERPOSER, METHODS                               # noqa: E402
@@ -271,6 +272,22 @@ def test_examples(window):
         assert window.result.ok() and not window.result.problems and window.assembly.needs_new_name()
 
 
+def test_bump_heights_of_the_file(window, tmp_path):
+    """Other bump heights in the .chiplet file: the hint's button takes them, and Undo goes back"""
+    w = window
+    layers = [{"name": "CuPillar", "material": "Cu", "height": 31.5, "diameter": 44.0},
+              {"name": "SnAgCap", "material": "SnAg", "height": 16.0, "diameter": 44.0}]
+    assert w.open_file(kicad(tmp_path, connection_stacks={"cupillar_opt1": {"layers": layers}}))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    assert w.problems.fix.text() == "Use the file's heights"
+    w.problems.fix.click()
+    assert w.assembly.bump_heights == {"cupillar_opt1": [31.5, 16.0]} and w.result.ok()
+    assert w.problems.fix.text() == "Use 750 µm"                     # the next hint
+    w.undo()
+    assert w.assembly.bump_heights == {} and "bump_heights" in [p.fix for p in w.problems.problems]
+
+
 def test_file_from_kicad(window, monkeypatch, tmp_path):
     w = window
     path = kicad(tmp_path)
@@ -457,3 +474,174 @@ def test_layout(window, monkeypatch, tmp_path):
     answer(monkeypatch, "getOpenFileName", gone + "x")
     p.choose.click()
     assert p.choose.isHidden() and p.save.isEnabled() and all(d.layout.endswith("x") for d in w.assembly.dies)
+
+
+def test_thermal_layout(window, monkeypatch, tmp_path):
+    """A die's thermal export chosen in its panel, the layout saved for thermal, setupThermal opened."""
+    from test_thermal import export, material_file
+    from chiplet_xml_composer.gui.panels import LOAD_MATERIALS
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    w.set_simulation("thermal")                          # chosen first, at the top of the window
+    assert w.assembly.simulation == "thermal" and not w.split_action.isVisible()
+    w.select("U1")
+    assert any(label.text() == "Heat sources" for label in w.panel.findChildren(QLabel))
+    w.save_layout()
+    assert "choose them first" in w.errors.pop()         # no die has a thermal export yet
+
+    path = export(tmp_path)
+    w.select("U1")
+    answer(monkeypatch, "getOpenFileName", path)
+    w.panel._choose_export()
+    assert w.assembly.part("U1").thermal_export == os.path.abspath(path) and not w.errors
+    assert any(label.text().endswith("die_thermal\n2 heat sources") for label in w.panel.findChildren(QLabel))
+    w.undo()
+    assert not w.assembly.part("U1").thermal_export
+    w.redo()
+
+    out = os.path.join(str(tmp_path), "thermal.gds")
+    answer(monkeypatch, "getSaveFileName", out)
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: 1)
+    texts, started = [], []
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: texts.append(
+        " ".join(label.text() for label in self.findChildren(QLabel))) or 1)
+    w.start = lambda program, args: bool(started.append(args)) or True
+    w.save_layout()
+    assert "needs a thermal conductivity" in w.errors.pop() and not texts      # the bumps have none yet
+
+    answer(monkeypatch, "getOpenFileName", material_file(tmp_path))                # Materials: Load material file...
+    w.select("U1")
+    assert LOAD_MATERIALS in w.panel.material_links.text()
+    w.panel.material_links.linkActivated.emit(LOAD_MATERIALS)
+    assert "W/mK" in w.panel.material_links.toolTip()
+    answer(monkeypatch, "getSaveFileName", out)
+    assert w.save_layout() == out and not w.errors
+    assert "setupThermal" in texts[0] and "U1: 2 heat source(s)" in texts[0] and "U2" in texts[0]
+    assert started == [["-m", "setupEM.setupThermal", "-simcfg", os.path.join(str(tmp_path), "thermal.tsimcfg")]]
+    assert w.current_layout() == ""                      # not a layout for ports and EM
+
+
+def test_split_at_the_bumps(window, monkeypatch, tmp_path):
+    from test_split import U1_PADS, export
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    out = os.path.join(str(tmp_path), "out.gds")
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: self.simplify.setChecked(False) or 1)
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: 0)
+    answer(monkeypatch, "getSaveFileName", out)
+    assert w.save_layout() == out
+    assert not w.split_action.isEnabled() and w.problems.fix.text() == "Open in KLayout"
+    export(out)                                          # the ports, added in KLayout
+    w.refresh()
+    assert w.split_action.isEnabled() and w.problems.fix.text() == "Split at the bumps..."
+    assert "split it at the bumps" in w.problems.label.text()
+
+    seen = []
+
+    def click(self):
+        """the user clicks the signal bump"""
+        seen.append((set(self.marked), self.buttons.button(QDialogButtonBox.Ok).isEnabled(), self.count.text()))
+        self.resize(720, 640)
+        self.show()
+        if not self.marked:
+            x, y = U1_PADS[0]
+            QTest.mouseClick(self.picker.viewport(), Qt.LeftButton, pos=self.picker.mapFromScene(QPointF(x, y)))
+        seen.append((set(self.marked), self.buttons.button(QDialogButtonBox.Ok).isEnabled(), self.count.text()))
+        self.hide()
+        return 1
+
+    monkeypatch.setattr(SplitDialog, "exec", click)
+    monkeypatch.setattr(SplitDoneDialog, "exec", lambda self: 1)
+    started = []
+    w.start = lambda program, args: bool(started.append(args)) or True
+    done = w.split_at_bumps()
+    assert seen[0][:2] == (set(), False) and "at least one" in seen[0][2]
+    assert len(seen[1][0]) == 1 and seen[1][1] and "1 signal bump" in seen[1][2]
+    assert done.pieces == ["ip", "U1"] and os.path.isfile(done.path) and not w.errors
+    assert started == [["-m", "setupEM.setupEM", "-simcfg", done.path]]
+    assert len(w.assembly.signal_bumps) == 1 and w.dirty
+    # again: the signal bump is still marked
+    seen.clear()
+    w.split_at_bumps()
+    assert seen[0][0] == seen[1][0] and len(seen[0][0]) == 1
+
+
+def test_em_devices(window, monkeypatch, tmp_path):
+    """EM chosen at the top: the die page's Devices row takes the die's EM export, and the EM save places its device
+    ports and says so. Thermal shows the Heat sources row instead; the choice is undone like any edit."""
+    from test_em_export import die_export
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    assert w.assembly.simulation == "em" and w.split_action.isVisible()
+    w.select("U1")
+    labels = lambda: [label.text() for label in w.panel.findChildren(QLabel) if label.isVisibleTo(w.panel)]  # noqa: E731
+    assert "Devices" in labels() and "Heat sources" not in labels()
+    assert any("as drawn" in text for text in labels())
+    path = die_export(tmp_path)
+    answer(monkeypatch, "getOpenFileName", path)
+    w.panel._choose_em_export()
+    assert w.assembly.part("U1").em_export == os.path.abspath(path) and not w.errors
+    assert any("die_em\n1 device, 2 ports" in text for text in labels())
+
+    w.set_simulation("thermal")
+    assert "Heat sources" in labels() and "Devices" not in labels() and not w.split_action.isVisible()
+    assert w.setupem_action.text().replace("&", "") == "Open in setupThermal"
+    w.undo()
+    assert w.assembly.simulation == "em" and "Devices" in labels()
+
+    out = os.path.join(str(tmp_path), "em.gds")
+    answer(monkeypatch, "getSaveFileName", out)
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: 1)
+    texts = []
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: texts.append(
+        " ".join(label.text() for label in self.findChildren(QLabel))) or 0)
+    assert w.save_layout() == out and not w.errors
+    assert "U1: 1 device replaced by 2 ports" in texts[0] and "Create Circuit" in texts[0]
+    assert {p.layer for p in gdstk.read_gds(out).top_level()[0].polygons} >= {298, 299}
+
+
+def test_saved_layout_is_remembered(window, monkeypatch, tmp_path):
+    """The saved layout is found again when the assembly is opened again: Split at the bumps and setupEM go on from
+    it, without saving the layout again (which would replace the ports drawn in KLayout)"""
+    from test_split import export
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    mine = os.path.join(str(tmp_path), "mine.chiplet")
+    answer(monkeypatch, "getSaveFileName", mine)
+    assert w.save_as() and not w.dirty
+    out = os.path.join(str(tmp_path), "out.gds")
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: self.simplify.setChecked(False) or 1)
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: 0)
+    answer(monkeypatch, "getSaveFileName", out)
+    assert w.save_layout() == out and not w.dirty         # the settings file was written at once
+    export(out)
+    assert w.open_file(mine)
+    assert w.current_layout() == out and w.split_action.isEnabled()
+    w.set_layout_area((1200.0, -1900.0, 1500.0, -1500.0))
+    assert not w.current_layout()                         # the assembly has changed since
+    w.undo()
+    assert w.current_layout() == out
+
+
+def test_file_dialogs_start_in_the_start_folder(window, monkeypatch, tmp_path):
+    """Before an assembly is opened or saved, the file dialogs start in the folder the window was started in; then
+    in the assembly's folder"""
+    w = window
+    start = os.path.join(str(tmp_path), "here")
+    os.makedirs(start)
+    w.start_folder = start
+    w._remember("stackups", os.path.join(str(tmp_path), "elsewhere", "s.xml"))
+    asked = []
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda parent, title, folder, *args: asked.append(folder) or ("", ""))
+    w.open()
+    assert asked.pop() == start and w._folder("stackups") == start
+    assert w.open_file(layout_files(tmp_path))
+    assert w._folder() == os.path.dirname(w.assembly.path) and not w.start_folder

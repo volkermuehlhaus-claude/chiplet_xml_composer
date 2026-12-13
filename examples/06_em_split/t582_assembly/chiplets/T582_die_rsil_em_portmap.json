@@ -1,0 +1,53 @@
+{
+    "note": "port = number in the .simcfg and .snp, layer = its layer in the exported GDS; layout_port = number in the layout (layer - 200). Ports not in the .simcfg are exported as shapes only. device/terminal: the port replaces that terminal of a PDK device (to be connected to the device model). direction: as exported, chosen so that every via port has its signal metal (signal_layer) on the same end. net_name: the label of the port's net in the layout.",
+    "ports": [
+        {
+            "port": 1,
+            "layer": 201,
+            "layout_port": 1,
+            "layout_layer": 201,
+            "in_simcfg": true,
+            "settings": " Z Metal1 -> REF_FOR_TRANSISTOR, Z0 50 Ohm",
+            "direction": "Z",
+            "device": "rsil@219000,106000",
+            "terminal": "MINUS",
+            "net": 0,
+            "ground_net": false,
+            "signal_layer": "Metal1"
+        },
+        {
+            "port": 2,
+            "layer": 202,
+            "layout_port": 2,
+            "layout_layer": 202,
+            "in_simcfg": true,
+            "settings": " Z Metal1 -> REF_FOR_TRANSISTOR, Z0 50 Ohm",
+            "direction": "Z",
+            "device": "rsil@219000,106000",
+            "terminal": "PLUS",
+            "net": 1,
+            "ground_net": false,
+            "signal_layer": "Metal1"
+        }
+    ],
+    "devices": {
+        "rsil@219000,106000": {
+            "pcell": "rsil",
+            "params": {
+                "model": "res_rsil",
+                "w": "8u",
+                "l": "8u"
+            }
+        }
+    },
+    "technology": "ihp_sg13",
+    "source": {
+        "layout": "T582_die_rsil.gds",
+        "cell": "T582_BEOL_D1_300u",
+        "size_bytes": 16846,
+        "modified": 1797126109.152,
+        "sha256": "c43c8b78bf1f4209ca7cc011dcdc32fbd2101d98e5cad049dc6faac74253c4a7",
+        "region_um": null,
+        "plugin_version": "0.9.0"
+    }
+}

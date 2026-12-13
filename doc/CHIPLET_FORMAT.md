@@ -24,11 +24,9 @@ and interconnect method. It also names which technology and GDS layout each comp
 The `.chiplet` format does not describe a die's own dielectric/metal z-stack. A gds2palace
 stackup XML does that instead. Merging those stackup files is exactly what this tool does.
 
-`chiplet_xml_composer`'s v1 scope is narrower than the whole `.chiplet` spec. It is a Z-stack
-merge only tool. It never reads or writes GDSII geometry.
-
-Because of that, every field about where something sits in x/y is out of scope. The tool
-ignores:
+`chiplet_xml_composer`'s v1 scope is narrower than the whole `.chiplet` spec. Its command line
+is a Z-stack merge only: it never reads or writes GDSII geometry, and it ignores every field
+about where something sits in x/y:
 
 - `position`
 - `rotation`
@@ -36,7 +34,10 @@ ignores:
 - `dimensions.width`
 - `dimensions.height`
 
-Your `.chiplet` file can still include these fields. The tool just ignores them.
+The window (`chiplet_xml_composer_gui`) does more: it reads each die's `layout` and `top_cell`,
+places it at its `position`, `rotation` and `anchor`, and saves the layout of the whole assembly
+next to the combined stackup (see [GUI.md](GUI.md)). It doesn't use `dimensions.width` and
+`height` either: a die's size comes from its layout.
 
 ## What `connection_materials.json` actually is
 
@@ -95,8 +96,9 @@ or in addition to, the one value.
 
 ## Not read (out of scope for v1)
 
-- `position`, `rotation`, `anchor`, `dimensions.width`/`height`. No XY placement or GDS assembly
-  happens here. (`dimensions.thickness` is read for a check only, see above.)
+- `position`, `rotation`, `anchor`, `dimensions.width`/`height`, by the command line: no XY placement
+  or GDS assembly happens there. The window reads all of them but `width`/`height`, to place the
+  dies' layouts. (`dimensions.thickness` is read for a check only, see above.)
   See the module docstring in `composer.py` for the scope statement.
 - `technologies.<id>.stackup`. This is a path to a YAML layer-stackup file in IHP's own
   ecosystem. It uses a different schema than a gds2palace stackup XML. Use `--stackup` instead.
@@ -104,7 +106,9 @@ or in addition to, the one value.
 - `connection_stacks`. This is the `.chiplet` file's own optional, inlined version of a
   connection stack. Even when a `.chiplet` file self-contains this block, it never carries a GDS
   layer number. See the next section. `interconnect_methods.json` is the only source this tool
-  reads for that.
+  reads for that. The window compares the heights with it and gives a hint when they differ. When it
+  saves a `.chiplet` file, it writes this block for the bumps the dies use, so that other tools
+  (chiplet-studio) put the dies at the same height.
 - `interfaces[]`, `io_pads[]`, `netlist`, `flow`, `interposer.adapter`, `interconnect.adapter`.
   None of these affect a stackup merge.
 - `type: substrate` components. These are silently skipped. This is not an error. Nothing in a

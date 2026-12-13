@@ -1,0 +1,30 @@
+* T582 assembly: S-parameters of the line with its rsil, one 50 ohm GSG probe at each end (ngspice)
+*
+* The circuit from Create Circuit (the joined EM result with the PDK's rsil between ports 5 and 6) has the four
+* probe gap ports as pins. The two gap ports of a pad pair both go from the signal pad to a ground pad, so the
+* GSG probe drives them in parallel: port1 and port2 on one node, port3 and port4 on the other.
+*
+* Run it in this folder, with IHP's PDK set up for ngspice as the PDK describes it (PDK_ROOT and PDK set, the
+* PDK's libs.tech/ngspice/.spiceinit copied here):
+*
+*   ngspice -b tb_gsg_ngspice.cir      (writes t582_gsg_ngspice.s2p)
+*
+* The .include line is where Create Circuit puts its file by default; if you chose another file, change it and
+* the subcircuit's name (the file's name without .cir).
+.include palace_model/t582_assembly_split_data/output/t582_assembly_split/t582_assembly_split_dc_deembedded_ngspice.cir
+X1 in in out out t582_assembly_split_dc_deembedded_ngspice
+V1 in 0 dc 0 ac 1 portnum 1 z0 50
+V2 out 0 dc 0 ac 0 portnum 2 z0 50
+* for comparison: the PDK's rsil alone, at DC
+Vr r 0 dc 1
+Xr r 0 0 rsil w=8u l=8u
+.control
+op
+let r_rsil = -1 / i(Vr)
+print r_rsil
+sp lin 110 1g 110g
+* the reference impedance that wrs2p writes into the file
+let Rbase = 50
+wrs2p t582_gsg_ngspice.s2p
+.endc
+.end

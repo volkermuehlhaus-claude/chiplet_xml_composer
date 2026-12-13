@@ -1,0 +1,12 @@
+# Power per transistor of the die, in W, as a circuit simulation would give it.
+# The same total power as the hand-drawn heat sources of the test case: 50 mW in the four transistors
+# at x = 236 um, 20 mW in the four at x = 274..288 um.
+device, power
+npn13G2@236350,149330, 12.5m
+npn13G2@236350,157330, 12.5m
+npn13G2@236350,165330, 12.5m
+npn13G2@236350,173330, 12.5m
+npn13G2@274350,131330, 5m
+npn13G2@274350,139330, 5m
+npn13G2@287600,131330, 5m
+npn13G2@287600,139330, 5m

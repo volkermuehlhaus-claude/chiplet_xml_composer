@@ -10,6 +10,19 @@ technologies:
   sg13g2:
     description: "IHP SG13G2 die"
 
+connection_stacks:
+  cupillar_opt1:
+    description: "PacTech Cu Pillar, Table 6.1 Option 1 (35um opening)"
+    layers:
+      - name: "CuPillar"
+        material: "Cu"
+        height: 28.0
+        diameter: 44.0
+      - name: "SnAgCap"
+        material: "SnAg"
+        height: 16.0
+        diameter: 44.0
+
 components:
   - id: "interposer"
     type: "interposer"

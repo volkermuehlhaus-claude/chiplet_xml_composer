@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 600" width="1180" height="600">
+<rect x="0" y="0" width="1180" height="600" fill="#ffffff"/>
+<text x="20" y="30" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#1f2933" text-anchor="start" font-weight="bold">Step 7, Create Circuit: the resistor back into the EM result</text>
+<text x="20" y="52" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">ngspice can&#x27;t read an S-parameter file, so the EM result first becomes an equivalent circuit</text>
+<text x="20" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7785" text-anchor="start" font-weight="bold">In</text>
+<rect x="20" y="100" width="310" height="98" fill="#eef3fa" stroke="#1f5fae" stroke-width="1" rx="6"/>
+<text x="32" y="122" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">The joined EM result (step 6)</text>
+<text x="32" y="142" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">t582_assembly_split_dc_deembedded.s6p</text>
+<text x="32" y="163" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">6 ports: P1 to P4 at the probes,</text>
+<text x="32" y="179.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">P5 and P6 at the resistor&#x27;s ends</text>
+<rect x="20" y="212" width="310" height="98" fill="#eef3fa" stroke="#1f5fae" stroke-width="1" rx="6"/>
+<text x="32" y="234" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">The split&#x27;s port map (step 5)</text>
+<text x="32" y="254" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">t582_assembly_split_portmap.json</text>
+<text x="32" y="275" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">P5 is PLUS, P6 MINUS of an rsil,</text>
+<text x="32" y="291.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">w = 8 um, l = 8 um</text>
+<rect x="20" y="324" width="310" height="98" fill="#eef3fa" stroke="#1f5fae" stroke-width="1" rx="6"/>
+<text x="32" y="346" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">IHP&#x27;s PDK</text>
+<text x="32" y="366" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">ihp-sg13g2/libs.tech/ngspice</text>
+<text x="32" y="387" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">the rsil&#x27;s ngspice model</text>
+<text x="400" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7785" text-anchor="start" font-weight="bold">Create Circuit (KLayout)</text>
+<rect x="400" y="100" width="330" height="322" fill="#fdf3e3" stroke="#c98a2b" stroke-width="1" rx="6"/>
+<rect x="414" y="114" width="302" height="132" fill="#ffffff" stroke="#c98a2b" stroke-width="1" rx="4"/>
+<text x="426" y="138" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">1. Fit</text>
+<text x="426" y="160" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">snp2le turns the six ports&#x27; S-parameters</text>
+<text x="426" y="176.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">into an equivalent circuit: resistors,</text>
+<text x="426" y="193.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">inductors, capacitors and controlled</text>
+<text x="426" y="210.7" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">sources. It raises the order until the fit</text>
+<text x="426" y="227.6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">is close (here order 10).</text>
+<rect x="414" y="262" width="302" height="146" fill="#ffffff" stroke="#c98a2b" stroke-width="1" rx="4"/>
+<text x="426" y="286" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">2. Wire</text>
+<text x="426" y="308" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">One subcircuit: the fitted EM model, the</text>
+<text x="426" y="324.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">PDK&#x27;s rsil between P5 and P6, and 1 mH</text>
+<text x="426" y="341.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">ties that carry DC along each net. Its pins</text>
+<text x="426" y="358.7" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">are the ports that are no device ports:</text>
+<text x="426" y="375.6" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">the four probe ports.</text>
+<line x1="330" y1="149" x2="414" y2="180" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="414.0,180.0 405.1,181.0 407.9,173.5" fill="#5a6b85"/>
+<line x1="330" y1="261" x2="414" y2="318" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="414.0,318.0 405.1,316.8 409.6,310.2" fill="#5a6b85"/>
+<line x1="330" y1="373" x2="414" y2="352" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="414.0,352.0 407.2,357.8 405.3,350.1" fill="#5a6b85"/>
+<line x1="565" y1="246" x2="565" y2="262" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="565.0,262.0 561.5,255.0 568.5,255.0" fill="#5a6b85"/>
+<text x="800" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7785" text-anchor="start" font-weight="bold">Out: the circuit</text>
+<rect x="800" y="100" width="360" height="322" fill="#eef7ee" stroke="#4f8a4f" stroke-width="1" rx="6"/>
+<text x="812" y="122" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2f6b2f" text-anchor="start">..._dc_deembedded_ngspice.cir</text>
+<text x="812" y="140" font-family="Consolas, Menlo, monospace" font-size="12" fill="#2f6b2f" text-anchor="start">..._dc_deembedded_ngspice_le.cir  (the fit)</text>
+<line x1="730" y1="261" x2="800" y2="261" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="800.0,261.0 792.0,265.0 792.0,257.0" fill="#5a6b85"/>
+<rect x="885" y="170" width="190" height="110" fill="#ffffff" stroke="#5a6b85" stroke-width="1" rx="3"/>
+<text x="980" y="218" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="bold">EM model</text>
+<text x="980" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" text-anchor="middle">(the snp2le fit)</text>
+<line x1="851" y1="198" x2="885" y2="198" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="847" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e0115f" text-anchor="end" font-weight="bold">port1</text>
+<text x="891" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="start">1</text>
+<line x1="851" y1="252" x2="885" y2="252" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="847" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e0115f" text-anchor="end" font-weight="bold">port2</text>
+<text x="891" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="start">2</text>
+<line x1="1075" y1="198" x2="1109" y2="198" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="1113" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e0115f" text-anchor="start" font-weight="bold">port3</text>
+<text x="1069" y="202" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="end">3</text>
+<line x1="1075" y1="252" x2="1109" y2="252" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="1113" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e0115f" text-anchor="start" font-weight="bold">port4</text>
+<text x="1069" y="256" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="end">4</text>
+<line x1="940" y1="280" x2="940" y2="322" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="940" y="274" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="middle">5</text>
+<line x1="1020" y1="280" x2="1020" y2="322" stroke="#5a6b85" stroke-width="1.6"/>
+<text x="1020" y="274" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#6b7785" text-anchor="middle">6</text>
+<line x1="940" y1="322" x2="954" y2="322" stroke="#e0115f" stroke-width="2"/>
+<line x1="954" y1="322" x2="957.25" y2="315" stroke="#e0115f" stroke-width="2"/>
+<line x1="957.25" y1="315" x2="963.75" y2="329" stroke="#e0115f" stroke-width="2"/>
+<line x1="963.75" y1="329" x2="970.25" y2="315" stroke="#e0115f" stroke-width="2"/>
+<line x1="970.25" y1="315" x2="976.75" y2="329" stroke="#e0115f" stroke-width="2"/>
+<line x1="976.75" y1="329" x2="983.25" y2="315" stroke="#e0115f" stroke-width="2"/>
+<line x1="983.25" y1="315" x2="989.75" y2="329" stroke="#e0115f" stroke-width="2"/>
+<line x1="989.75" y1="329" x2="996.25" y2="315" stroke="#e0115f" stroke-width="2"/>
+<line x1="996.25" y1="315" x2="1002.75" y2="329" stroke="#e0115f" stroke-width="2"/>
+<line x1="1002.75" y1="329" x2="1006" y2="322" stroke="#e0115f" stroke-width="2"/>
+<line x1="1006" y1="322" x2="1020" y2="322" stroke="#e0115f" stroke-width="2"/>
+<text x="980" y="348" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#e0115f" text-anchor="middle" font-weight="bold">rsil, the PDK&#x27;s model</text>
+<text x="980" y="366" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#e0115f" text-anchor="middle">w = 8 um, l = 8 um</text>
+<text x="812" y="402" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">Pins: the four probe ports. The resistor is inside.</text>
+<text x="20" y="468" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#6b7785" text-anchor="start" font-weight="bold">Step 8</text>
+<rect x="20" y="480" width="330" height="100" fill="#ffffff" stroke="#5a6b85" stroke-width="1" rx="6"/>
+<text x="32" y="504" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">tb_gsg_ngspice.cir</text>
+<text x="32" y="526" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">the testbench: joins port1 with port2</text>
+<text x="32" y="542.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">and port3 with port4, one 50 ohm</text>
+<text x="32" y="559.8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">port at each probe end</text>
+<rect x="430" y="480" width="300" height="100" fill="#ffffff" stroke="#5a6b85" stroke-width="1" rx="6"/>
+<text x="442" y="504" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">ngspice -b tb_gsg_ngspice.cir</text>
+<text x="442" y="526" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">with the PDK&#x27;s .spiceinit in</text>
+<text x="442" y="542.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">the same folder</text>
+<rect x="800" y="480" width="360" height="100" fill="#ffffff" stroke="#5a6b85" stroke-width="1" rx="6"/>
+<text x="812" y="504" font-family="Consolas, Menlo, monospace" font-size="12" fill="#1f5fae" text-anchor="start">t582_gsg_ngspice.s2p</text>
+<text x="812" y="526" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">the S-parameters from probe</text>
+<text x="812" y="542.9" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#1f2933" text-anchor="start">to probe, 1 to 110 GHz</text>
+<line x1="350" y1="530" x2="430" y2="530" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="430.0,530.0 422.0,534.0 422.0,526.0" fill="#5a6b85"/>
+<line x1="730" y1="530" x2="800" y2="530" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="800.0,530.0 792.0,534.0 792.0,526.0" fill="#5a6b85"/>
+<line x1="980" y1="422" x2="980" y2="446" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="980.0,446.0 976.0,438.0 984.0,438.0" fill="#5a6b85"/>
+<line x1="980" y1="446" x2="175" y2="446" stroke="#5a6b85" stroke-width="1.8"/>
+<line x1="175" y1="446" x2="175" y2="480" stroke="#5a6b85" stroke-width="1.8"/>
+<polygon points="175.0,480.0 171.0,472.0 179.0,472.0" fill="#5a6b85"/>
+<text x="580" y="440" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" text-anchor="middle">included by the testbench</text>
+</svg>

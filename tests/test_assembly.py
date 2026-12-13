@@ -491,6 +491,86 @@ def test_file_from_kicad(tmp_path):
     assert u2["position"]["x"] == 99.0 and u2["orientation"] == "face_up" and "connection" not in u2
 
 
+# ---------- what other tools read in the .chiplet file (chiplet-studio) ----------
+
+CUPILLAR = [{"name": "CuPillar", "material": "Cu", "height": 28.0, "diameter": 44.0},
+            {"name": "SnAgCap", "material": "SnAg", "height": 16.0, "diameter": 44.0}]
+
+
+def copy_of(path, folder, name):
+    target = os.path.join(str(folder), name)
+    with open(path, "rb") as f, open(target, "wb") as g:
+        g.write(f.read())
+    return target
+
+
+def test_technology_names(tmp_path):
+    """The names that chiplet-studio and the KiCad plug-in know, where the stackup file says it"""
+    a = make(True, True, True)
+    assert [p.technology for p in a.parts[:2]] == ["intm4tm2", "sg13g2"]      # interposer_IntM4TM2.xml, SG13G2_die.xml
+    assert a.dies[1].technology == "sg13g2"                                     # the same file
+    a.set_stackup(a.dies[1], copy_of(DIE, tmp_path, "SG13G2_other.xml"))
+    assert a.dies[1].technology == "sg13g2_other"         # sg13g2 is that of another file: one stackup per technology
+    a.set_stackup(a.dies[2], copy_of(DIE, tmp_path, "my_die.xml"))
+    assert a.dies[2].technology == "my_die"
+    assert a.build().ok()
+
+
+def test_bumps_written(tmp_path):
+    """A .chiplet file saved here has the bumps of the dies with the window's heights"""
+    a = make(True, False)
+    path = os.path.join(str(tmp_path), "new.chiplet")
+    a.save(path)
+    with open(path, encoding="utf-8") as f:
+        document = yaml.safe_load(f)
+    assert list(document["connection_stacks"]) == ["cupillar_opt1"]             # the face-up die has none
+    assert document["connection_stacks"]["cupillar_opt1"]["layers"] == CUPILLAR
+    assert list(document).index("connection_stacks") < list(document).index("components")
+
+    a.bump_heights["cupillar_opt1"] = [30.0, 16.0]
+    assert [l["height"] for l in a.to_document()["connection_stacks"]["cupillar_opt1"]["layers"]] == [30.0, 16.0]
+
+
+def test_bumps_of_the_file_stay(tmp_path):
+    """An entry of the file with the window's heights stays as it is, and so do the bump types no die uses"""
+    stacks = {"cupillar_opt1": {"description": "from KiCad", "layers": CUPILLAR},
+              "sbump_sac305": {"layers": [{"name": "SolderBall", "material": "SAC305", "height": 80.0}]}}
+    a = Assembly()
+    a.open(kicad(tmp_path, connection_stacks=stacks))
+    assert a.to_document()["connection_stacks"] == stacks
+    assert not [p for p in a.check() if "bumps cupillar_opt1" in p.text]
+
+
+def test_other_bump_heights_in_the_file(tmp_path):
+    """A hint, and the fix takes the file's heights"""
+    layers = [dict(CUPILLAR[0], height=31.5), CUPILLAR[1]]
+    a = Assembly()
+    a.open(kicad(tmp_path, connection_stacks={"cupillar_opt1": {"layers": layers}}))
+    hints = [p for p in a.check() if p.fix == "bump_heights"]
+    assert len(hints) == 1 and not hints[0].error and hints[0].part == "U2" and hints[0].value == "cupillar_opt1"
+    assert "CuPillar 31.5 µm" in hints[0].text and "CuPillar 28 µm" in hints[0].text
+    assert hints[0].fix_label() == "Use the file's heights"
+
+    a.use_file_bump_heights("cupillar_opt1")
+    assert a.bump_heights == {"cupillar_opt1": [31.5, 16.0]}
+    assert not [p for p in a.check() if "bumps cupillar_opt1" in p.text]
+
+    # heights changed in the window: the hint again; the fix goes back to the file's, which are the bump file's
+    a.open(kicad(tmp_path, connection_stacks={"cupillar_opt1": {"layers": CUPILLAR}}))
+    a.bump_heights["cupillar_opt1"] = [30.0, 16.0]
+    assert [p.fix for p in a.check() if "bumps cupillar_opt1" in p.text] == ["bump_heights"]
+    a.use_file_bump_heights("cupillar_opt1")
+    assert a.bump_heights == {}
+
+
+def test_other_bump_layers_in_the_file(tmp_path):
+    """Other layers than the bump file: a hint without a fix"""
+    a = Assembly()
+    a.open(kicad(tmp_path, connection_stacks={"cupillar_opt1": {"layers": CUPILLAR[:1]}}))
+    hints = [p for p in a.check() if "bumps cupillar_opt1" in p.text]
+    assert len(hints) == 1 and "other layers" in hints[0].text and hints[0].fix == "" and not hints[0].fix_label()
+
+
 def test_other_components_stay(tmp_path):
     board = {"id": "pcb", "type": "substrate", "technology": "fr4"}
     a = Assembly()

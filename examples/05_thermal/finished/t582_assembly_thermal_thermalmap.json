@@ -1,0 +1,392 @@
+{
+  "note": "A thermal map of an assembly of dies, merged by gds2palace.util_thermal_map.merge_exports from the thermal export of each die. part = the die; its entry in 'parts' gives its layer names in the combined stackup and where it came from. power_from_export_W = the power the die's export had at the last save: an assembly power stays as long as that one doesn't change.",
+  "format": 2,
+  "gds": "t582_assembly_thermal.gds",
+  "cellname": "ASSEMBLY",
+  "technology": "ihp_sg13",
+  "user_markers": [],
+  "parts": {
+    "U1": {
+      "technology": "ihp_sg13",
+      "marker_offset": 3000,
+      "layer_names": {
+        "TopMetal2": "TopMetal2_2",
+        "TopVia2": "TopVia2_2",
+        "TopMetal1": "TopMetal1_2",
+        "TopVia1": "TopVia1_2",
+        "Vmim": "Vmim_2",
+        "MIM": "MIM_2",
+        "Metal5": "Metal5_2",
+        "Via4": "Via4_2",
+        "Metal4": "Metal4_2",
+        "Via3": "Via3",
+        "Metal3": "Metal3",
+        "Via2": "Via2",
+        "Metal2": "Metal2",
+        "Via1": "Via1",
+        "Metal1": "Metal1",
+        "Cont": "Cont",
+        "HEAT_RESISTOR": "HEAT_RESISTOR",
+        "Activ": "Activ",
+        "HEAT_TRANSISTOR": "HEAT_TRANSISTOR",
+        "RHIGH": "RHIGH",
+        "RPPD": "RPPD",
+        "RSIL": "RSIL",
+        "REF_FOR_TRANSISTOR": "REF_FOR_TRANSISTOR",
+        "LBE": "LBE_2",
+        "SUBGND": "SUBGND",
+        "BACKSIDEGND": "BACKSIDEGND_2",
+        "GatPoly": "GatPoly",
+        "Rhigh_or_Rppd": "Rhigh_or_Rppd"
+      },
+      "export_gds": "T582_die_thermal.gds",
+      "export_cellname": "T582_BEOL_D1_300u",
+      "table_names": {
+        "Si_vs_T_IHP": "Si_vs_T_IHP"
+      },
+      "lvsdb": null,
+      "source": {
+        "layout": "T582_die.gds",
+        "cell": "T582_BEOL_D1_300u",
+        "size_bytes": 11700,
+        "modified": 1797105345.077,
+        "sha256": "8e67a70da8f842c0ae6d95657fe0390919a75843ebaba581e5f24b38bf9ea702",
+        "region_um": null,
+        "plugin_version": "0.9.0"
+      },
+      "thermal_export": "../t582_assembly/chiplets/T582_die_thermal_thermalmap.json"
+    }
+  },
+  "sources": [
+    {
+      "layer": 3202,
+      "device": "U1.npn13G2@236350,149330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        534.75,
+        146.0,
+        547.0,
+        153.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          535.65,
+          146.9,
+          546.1,
+          152.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.0125
+    },
+    {
+      "layer": 3203,
+      "device": "U1.npn13G2@236350,157330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        534.75,
+        154.0,
+        547.0,
+        161.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          535.65,
+          154.9,
+          546.1,
+          160.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.0125
+    },
+    {
+      "layer": 3204,
+      "device": "U1.npn13G2@236350,165330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        534.75,
+        162.0,
+        547.0,
+        169.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          535.65,
+          162.9,
+          546.1,
+          168.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.0125
+    },
+    {
+      "layer": 3205,
+      "device": "U1.npn13G2@236350,173330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        534.75,
+        170.0,
+        547.0,
+        177.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          535.65,
+          170.9,
+          546.1,
+          176.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.0125
+    },
+    {
+      "layer": 3206,
+      "device": "U1.npn13G2@274350,131330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        496.75,
+        128.0,
+        509.0,
+        135.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          497.65,
+          128.9,
+          508.1,
+          134.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.005
+    },
+    {
+      "layer": 3207,
+      "device": "U1.npn13G2@274350,139330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        496.75,
+        136.0,
+        509.0,
+        143.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          497.65,
+          136.9,
+          508.1,
+          142.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.005
+    },
+    {
+      "layer": 3208,
+      "device": "U1.npn13G2@287600,131330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        483.5,
+        128.0,
+        495.75,
+        135.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          484.4,
+          128.9,
+          494.85,
+          134.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.005
+    },
+    {
+      "layer": 3209,
+      "device": "U1.npn13G2@287600,139330",
+      "pcell": "npn13G2",
+      "params": {
+        "model": "npn13G2",
+        "Nx": "4",
+        "Ny": "1",
+        "le": "0.9u",
+        "we": "0.07u"
+      },
+      "bbox_um": [
+        483.5,
+        136.0,
+        495.75,
+        143.11
+      ],
+      "area_um2": 0.68,
+      "polygons": 4,
+      "heat_area_from": "shapes",
+      "target_layer": "HEAT_TRANSISTOR",
+      "unheated_poly_um2": 0.0,
+      "emitter_contact_um2": 0.252,
+      "emitter_contact_layer": "Cont",
+      "from_pdk": true,
+      "cut_by_region": false,
+      "instance": null,
+      "lvs_name": null,
+      "footprint": {
+        "rect_um": [
+          484.4,
+          136.9,
+          494.85,
+          142.21
+        ],
+        "target_layer": "Activ",
+        "from": "shape"
+      },
+      "part": "U1",
+      "power_from_export_W": 0.005
+    }
+  ],
+  "assembly_marker_offset": 2000,
+  "outline_layer": 2201
+}

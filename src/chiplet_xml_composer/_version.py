@@ -14,4 +14,4 @@
 # limitations under the License.
 #
 ########################################################################
-__version__ = "0.4.2"   # version of chiplet_xml_composer, independent of gds2palace's own
+__version__ = "0.6.0"   # version of chiplet_xml_composer, independent of gds2palace's own

@@ -1014,13 +1014,14 @@ def _part_info (base_root, dielectrics_list, metals_list, outline_layer):
                        datatype=datatype))
   outlines = {outline_layer if d.gdsboundary is None else stackup_reader.split_layer_id(d.gdsboundary)[0]
               for d in dielectrics_list.dielectrics} - {None}
-  derived = [dict(name=el.get("Name"), gds=int(el.get("Layer")), operands=[(int(o.get("Layer")), int(o.get("Layer")))
-                                                 for o in el.findall("Operand")])
+  derived = [dict(source=el.get("Name"), name=el.get("Name"), gds=int(el.get("Layer")),
+                  operands=[(int(o.get("Layer")), int(o.get("Layer"))) for o in el.findall("Operand")])
              for el in base_root.findall("./ELayers/DerivedLayers/DerivedLayer")]
+  tables = {t.get("Name"): t.get("Name") for t in base_root.findall("./Tables/Table")}
   return dict(type="interposer", gds_offset=0, attach=None,
               dielectrics=[dict(source=d.name, name=d.name) for d in dielectrics_list.dielectrics],
               layers=layers, derived=derived, outlines=[(n, n) for n in sorted(outlines)],
-              bondline=None, underfill_layer=None, bumps=[])
+              bondline=None, underfill_layer=None, bumps=[], tables=tables)
 
 
 def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
@@ -1073,8 +1074,9 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         "type" ("interposer" or "die"), "gds_offset", "attach" (Dielectric it sits on),
         "dielectrics" and "layers" (lists of dicts: "source" = name in the part's own stackup,
         "name" = name in the combined file, and for layers "source_gds", "gds", "datatype"),
-        "derived" (derived layers: "name", "gds" = their number, "operands" as (source_gds, gds)
-        pairs),
+        "derived" (derived layers: "source" = name in the part's own stackup, "name", "gds" = their
+        number, "operands" as (source_gds, gds) pairs), "tables" (thermal tables: name in the part's
+        own stackup -> name in the combined file),
         "outlines" (outline GDS layers as (source_gds, gds) pairs), "bondline" (name of the
         underfill Dielectric or None), "underfill_layer", "bumps" (list of dicts "name",
         "material", "gds" = the number in the layout, "datatype", "model_gds" = the number of its
@@ -1244,7 +1246,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
 
     part = info[component_id] = dict(type="die", gds_offset=gds_offset, attach=attach_point,
                                      dielectrics=[], layers=[], derived=[], outlines=[],
-                                     bondline=None, underfill_layer=None, bumps=[])
+                                     bondline=None, underfill_layer=None, bumps=[], tables={})
 
     # ---- connection stack: bridging Dielectric + one real via Layer per bump/pillar layer ----
     connection_id = die.get("connection")
@@ -1392,6 +1394,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
       base_root.insert(comment_index, ET.Comment(text))
       comment_index += 1
     table_renames = _merge_thermal_tables(base_root, chip_root, chip_variables, table_points)
+    part["tables"] = dict(table_renames)
 
     # ---- Materials: copy every Material this chiplet defines, renaming on collision, with its
     #      "="-expressions resolved (this chiplet's Variables are not copied) and its
@@ -1493,14 +1496,15 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
         new_el = copy.deepcopy(dl_el)
         for el in new_el.iter():
           _resolve_expressions(el, chip_variables)
-        new_el.set("Name", renamer.rename_layer(new_el.get("Name")))
+        source_name = new_el.get("Name")
+        new_el.set("Name", renamer.rename_layer(source_name))
         new_el.set("Layer", str(int(new_el.get("Layer")) + gds_offset))
         operands = []
         for operand_el in new_el.findall("Operand"):
           number = int(operand_el.get("Layer"))
           operand_el.set("Layer", str(number + gds_offset))
           operands.append((number, number + gds_offset))
-        part["derived"].append(dict(name=new_el.get("Name"), gds=int(new_el.get("Layer")),
+        part["derived"].append(dict(source=source_name, name=new_el.get("Name"), gds=int(new_el.get("Layer")),
                                     operands=operands))
         base_derived_el.append(new_el)
 
@@ -1532,10 +1536,19 @@ def _parse_kv (arg, what):
   return key, value
 
 
-def _kv_action (what):
+def _kv_action (what, integer=False):
+  """A repeatable KEY=VALUE option -> {key: value}; integer: the value must be a whole number"""
   class _Action (argparse.Action):
     def __call__ (self, parser, namespace, values, option_string=None):
-      key, value = _parse_kv(values, what)
+      try:
+        key, value = _parse_kv(values, what)
+      except argparse.ArgumentTypeError as e:
+        raise argparse.ArgumentError(self, str(e))
+      if integer:
+        try:
+          value = int(value)
+        except ValueError:
+          raise argparse.ArgumentError(self, f'"{values}": the GDS layer must be a whole number')
       getattr(namespace, self.dest)[key] = value
   return _Action
 
@@ -1543,7 +1556,10 @@ def _kv_action (what):
 class _VariableAction (argparse.Action):
   """--variable COMPONENT_ID:NAME=VALUE, repeatable -> {component_id: {name: value}}."""
   def __call__ (self, parser, namespace, values, option_string=None):
-    target, value = _parse_kv(values, "COMPONENT_ID:NAME=VALUE")
+    try:
+      target, value = _parse_kv(values, "COMPONENT_ID:NAME=VALUE")
+    except argparse.ArgumentTypeError as e:
+      raise argparse.ArgumentError(self, str(e))
     if ":" not in target:
       raise argparse.ArgumentError(self, f'expected COMPONENT_ID:NAME=VALUE, got "{values}"')
     component_id, name = target.split(":", 1)
@@ -1569,11 +1585,11 @@ def main (argv=None):
                        help="component id -> Dielectric name in the interposer stackup it "
                             "attaches to, repeatable")
   parser.add_argument("--boundary-layer", metavar="COMPONENT_ID=GDSLAYER",
-                       action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="boundary_layer_map",
+                       action=_kv_action("COMPONENT_ID=GDSLAYER", integer=True), default={}, dest="boundary_layer_map",
                        help="component id -> GDS layer number for its bridging Dielectric's "
                             "Boundary=, repeatable")
   parser.add_argument("--outline-layer", metavar="COMPONENT_ID=GDSLAYER",
-                       action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="outline_layers",
+                       action=_kv_action("COMPONENT_ID=GDSLAYER", integer=True), default={}, dest="outline_layers",
                        help="component id -> GDS layer number of the chip outline in that part's own "
                             "layout, used as Boundary= of every Dielectric of the part that has none, "
                             "repeatable")
@@ -1612,8 +1628,8 @@ def main (argv=None):
 
   compose_warnings = []
   try:
-    boundary_layer_map = {k: int(v) for k, v in args.boundary_layer_map.items()}
-    outline_layers = {k: int(v) for k, v in args.outline_layers.items()}
+    boundary_layer_map = dict(args.boundary_layer_map)
+    outline_layers = dict(args.outline_layers)
     tree = compose(
         chiplet_path=args.chiplet_file,
         stackup_map=args.stackup_map,
@@ -1631,7 +1647,11 @@ def main (argv=None):
     return 1
 
   ET.indent(tree, space="  ")
-  tree.write(args.output, encoding="UTF-8", xml_declaration=True)
+  try:
+    tree.write(args.output, encoding="UTF-8", xml_declaration=True)
+  except OSError as e:
+    print(f"ERROR: {args.output} cannot be written: {e.strerror or e}")
+    return 1
   print("wrote", args.output)
 
   # verify the result the same way the Stackup Editor's own checks would

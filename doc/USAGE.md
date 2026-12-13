@@ -169,6 +169,14 @@ become too large.
 Set up ports and mesh as usual. The port target layers are the new names, for example
 `TopMetal2_2` for the top metal of the first die.
 
+**Split at the bumps.** An assembly from KiCad can also be simulated in pieces: the window splits the exported model
+at the bumps, into one model for the interposer and one for each die. setupEM runs them and joins the results. See
+[Split the EM model at the bumps](GUI.md#split-the-em-model-at-the-bumps) and [example 06](../examples/06_em_split/).
+
+**Devices** of a die come from the die's own export of the KLayout plug-in, as for a single chip: for EM, its
+devices replaced by ports (Create Circuit puts the PDK models back), for thermal, its heat sources. Choose EM or
+thermal first, under **Simulation** at the top of the window's right column. See [Devices of the dies, for EM](GUI.md#devices-of-the-dies-for-em).
+
 ## 6. Face up or flip chip
 
 <img src="images/orientation.svg" alt="Face up: silicon on the interposer. Flip chip: metals face the interposer." width="750">
@@ -250,7 +258,14 @@ add their `thermal_conductivity` (W/mK) to the bump materials file. For example,
 }
 ```
 
-The file we ship does not have these values, because we have no reliable source for them.
+The file we ship does not have these values, because we have no reliable source for them. In the window, open your
+file with **Materials > Load material file...** on a die's page; on the command line, give it with
+`--connection-materials`. A thermal save of the layout stops as long as a bump material has no thermal
+conductivity. [Example 05](../examples/05_thermal/) has such a file, with best guesses and their sources.
+
+The heat sources of the dies come from each die's own thermal export in KLayout: the window places these exports
+in the assembly and merges their heat sources, names and powers into one setupThermal file. See
+[Save the layout for a thermal model](GUI.md#save-the-layout-for-a-thermal-model).
 
 ## 11. If something goes wrong
 
@@ -268,5 +283,6 @@ The file we ship does not have these values, because we have no reliable source 
 
 All other messages are in the [reference](REFERENCE.md#error-messages).
 
-**What the tool cannot do (yet):** dies on top of dies, more than one interposer, package
-substrates, and placing the layout.
+**What the tool cannot do (yet):** dies on top of dies, more than one interposer, and package
+substrates. The command line doesn't place the layout either: the window does, see
+[GUI.md](GUI.md#save-layout-and-stackup).

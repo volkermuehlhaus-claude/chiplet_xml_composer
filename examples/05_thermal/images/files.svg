@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560">
+<rect x="0" y="0" width="1180" height="560" fill="#ffffff"/>
+<rect x="10" y="10" width="540" height="250" fill="#f1f3f6" stroke="#c5ccd6" stroke-width="1" rx="10"/>
+<text x="24" y="36" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2933" text-anchor="start" font-weight="bold">The die, on its own</text>
+<rect x="24" y="52" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="52" width="7" height="60" fill="#f0a132"/>
+<text x="41" y="77" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">T582_die.gds</text>
+<text x="41" y="98" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">layout with 8 npn13G2 pcells</text>
+<rect x="24" y="122" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="122" width="7" height="60" fill="#4f9d69"/>
+<text x="41" y="147" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">SG13G2_die.xml</text>
+<text x="41" y="168" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">the die&#x27;s stackup</text>
+<rect x="24" y="192" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="192" width="7" height="60" fill="#9aa7b8"/>
+<text x="41" y="217" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">T582_die_powers.csv</text>
+<text x="41" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">power per transistor</text>
+<circle cx="296" cy="66" r="14" fill="#1f5fae"/>
+<text x="296" y="71" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+<text x="318" y="71" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f5fae" text-anchor="start" font-weight="bold">KLayout: Export for Thermal</text>
+<rect x="296" y="88" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="296" y="88" width="7" height="60" fill="#f0a132"/>
+<text x="313" y="113" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">T582_die_thermal.gds</text>
+<text x="313" y="134" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">a heat source per transistor</text>
+<rect x="296" y="158" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="296" y="158" width="7" height="60" fill="#d7301f"/>
+<text x="313" y="183" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">..._thermalmap.json</text>
+<text x="313" y="204" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">which source is which device</text>
+<text x="296" y="240" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">+ .tsimcfg with the powers</text>
+<line x1="262" y1="82" x2="290" y2="112" stroke="#1f5fae" stroke-width="2.5"/>
+<polygon points="290.0,112.0 279.5,108.1 286.8,101.3" fill="#1f5fae"/>
+<line x1="262" y1="222" x2="290" y2="196" stroke="#1f5fae" stroke-width="2.5"/>
+<polygon points="290.0,196.0 286.1,206.5 279.3,199.1" fill="#1f5fae"/>
+<rect x="10" y="280" width="540" height="270" fill="#f1f3f6" stroke="#c5ccd6" stroke-width="1" rx="10"/>
+<text x="24" y="306" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#1f2933" text-anchor="start" font-weight="bold">The assembly, from KiCad</text>
+<rect x="24" y="322" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="322" width="7" height="60" fill="#9aa7b8"/>
+<text x="41" y="347" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">t582_assembly.chiplet</text>
+<text x="41" y="368" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">where the die sits, which bumps</text>
+<rect x="24" y="392" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="392" width="7" height="60" fill="#f0a132"/>
+<text x="41" y="417" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">..._interposer.gds</text>
+<text x="41" y="438" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">interposer layout with the pillars</text>
+<rect x="24" y="462" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="24" y="462" width="7" height="60" fill="#4f9d69"/>
+<text x="41" y="487" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">interposer_IntM4TM2.xml</text>
+<text x="41" y="508" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">the interposer&#x27;s stackup</text>
+<rect x="296" y="392" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="296" y="392" width="7" height="60" fill="#9aa7b8"/>
+<text x="313" y="417" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">bump_materials_thermal.json</text>
+<text x="313" y="438" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">thermal conductivity of bumps</text>
+<rect x="600" y="10" width="570" height="540" fill="#eef5fc" stroke="#a9c6e6" stroke-width="1" rx="10"/>
+<circle cx="624" cy="40" r="14" fill="#1f5fae"/>
+<text x="624" y="45" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+<text x="646" y="45" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f5fae" text-anchor="start" font-weight="bold">Composer: Save layout, for thermal</text>
+<rect x="624" y="66" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="624" y="66" width="7" height="60" fill="#f0a132"/>
+<text x="641" y="91" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">t582_assembly_thermal.gds</text>
+<text x="641" y="112" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">die and interposer, one layout</text>
+<rect x="624" y="136" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="624" y="136" width="7" height="60" fill="#4f9d69"/>
+<text x="641" y="161" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">t582_assembly_thermal.xml</text>
+<text x="641" y="182" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">one stackup for all</text>
+<rect x="624" y="206" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="624" y="206" width="7" height="60" fill="#d7301f"/>
+<text x="641" y="231" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">..._thermalmap.json</text>
+<text x="641" y="252" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">the die&#x27;s devices, renamed</text>
+<rect x="624" y="276" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="624" y="276" width="7" height="60" fill="#9aa7b8"/>
+<text x="641" y="301" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">t582_assembly_thermal.tsimcfg</text>
+<text x="641" y="322" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">heat sources with powers</text>
+<line x1="555" y1="190" x2="618" y2="190" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="618.0,190.0 606.0,196.0 606.0,184.0" fill="#1f5fae"/>
+<line x1="555" y1="420" x2="590" y2="420" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="590.0,420.0 578.0,426.0 578.0,414.0" fill="#1f5fae"/>
+<line x1="590" y1="420" x2="590" y2="220" stroke="#1f5fae" stroke-width="3"/>
+<line x1="590" y1="220" x2="618" y2="220" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="618.0,220.0 606.0,226.0 606.0,214.0" fill="#1f5fae"/>
+<circle cx="624" cy="370" r="14" fill="#1f5fae"/>
+<text x="624" y="375" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+<text x="646" y="375" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" fill="#1f5fae" text-anchor="start" font-weight="bold">setupThermal, Elmer</text>
+<line x1="742" y1="346" x2="742" y2="400" stroke="#1f5fae" stroke-width="3"/>
+<polygon points="742.0,400.0 736.0,388.0 748.0,388.0" fill="#1f5fae"/>
+<rect x="624" y="404" width="236" height="60" fill="#ffffff" stroke="#b5bfcc" stroke-width="1" rx="6"/>
+<rect x="624" y="404" width="7" height="60" fill="#d7301f"/>
+<text x="641" y="429" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#1f2933" text-anchor="start" font-weight="bold">..._temperatures.csv</text>
+<text x="641" y="450" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" text-anchor="start">temperature of each transistor</text>
+<text x="624" y="500" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">setupThermal: choose the heat sink, then run.</text>
+<text x="624" y="522" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" fill="#6b7785" text-anchor="start">The temperature table names the devices: U1.npn13G2@...</text>
+</svg>

@@ -1,0 +1,216 @@
+{
+    "application": "setupEM",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0
+        ],
+        "GdsFile": "t582_assembly_em.gds",
+        "SubstrateFile": "t582_assembly.xml",
+        "cellname": "ASSEMBLY",
+        "model_basename": "t582_assembly_split",
+        "fstart": 0.0,
+        "fstop": 110.0,
+        "fstep": 1.0,
+        "refined_cellsize": 5.0,
+        "order": 2,
+        "margin": 50.0,
+        "air_around": 50.0,
+        "preprocess_gds": true,
+        "variable_overrides": {},
+        "merge_polygon_size": 2.0,
+        "fill_factor_correction": false,
+        "refined_cellsize_override": [],
+        "conductor_model": "surface",
+        "cells_per_wavelength": 10.0,
+        "meshsize_max": 100.0,
+        "adaptive_mesh_iterations": 0,
+        "amr_tol": 0.01,
+        "amr_max_dof": 2000000,
+        "adaptive_mesh_conformal": false,
+        "complex_coarse_solve": true,
+        "solver_maxits": 400,
+        "solver_tol": 1e-06,
+        "iterative": false
+    },
+    "ports": [
+        {
+            "portnumber": 1,
+            "source_layernum": 201,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 2,
+            "source_layernum": 202,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 3,
+            "source_layernum": 203,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 4,
+            "source_layernum": 204,
+            "target_layername": "TopMetal2",
+            "from_layername": null,
+            "to_layername": null,
+            "direction": "-Y",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 5,
+            "source_layernum": 205,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 6,
+            "source_layernum": 206,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        }
+    ],
+    "pieces": {
+        "version": 1,
+        "kind": "stacked",
+        "folder": "t582_assembly_split_pieces",
+        "cell": "ASSEMBLY",
+        "reference": "t582_assembly_em.simcfg",
+        "cuts": {
+            "U1": {
+                "z": 271.0503,
+                "layer": 1502
+            }
+        },
+        "pieces": [
+            {
+                "name": "interposer",
+                "label": "the interposer, with the bumps up to the cut",
+                "gds": "t582_assembly_split_pieces/interposer.gds",
+                "simcfg": "t582_assembly_split_pieces/interposer.simcfg",
+                "fingerprint": "7ac40efba4f842be",
+                "ports": {
+                    "1": 1,
+                    "2": 2,
+                    "3": 3,
+                    "4": 4,
+                    "5": 7,
+                    "6": 8
+                }
+            },
+            {
+                "name": "U1",
+                "label": "the die, with its bumps from the cut up",
+                "gds": "t582_assembly_split_pieces/U1.gds",
+                "simcfg": "t582_assembly_split_pieces/U1.simcfg",
+                "fingerprint": "d72630df3521be2f",
+                "ports": {
+                    "1": 5,
+                    "2": 6,
+                    "3": 7,
+                    "4": 8
+                }
+            }
+        ],
+        "links": [
+            {
+                "bump": [
+                    389.86,
+                    110.0
+                ],
+                "die": "U1",
+                "ports": [
+                    [
+                        "interposer",
+                        5
+                    ],
+                    [
+                        "U1",
+                        3
+                    ]
+                ]
+            },
+            {
+                "bump": [
+                    740.0,
+                    110.0
+                ],
+                "die": "U1",
+                "ports": [
+                    [
+                        "interposer",
+                        6
+                    ],
+                    [
+                        "U1",
+                        4
+                    ]
+                ]
+            }
+        ],
+        "external": [
+            {
+                "port": 1,
+                "piece": "interposer",
+                "piece_port": 1,
+                "layout_port": 1
+            },
+            {
+                "port": 2,
+                "piece": "interposer",
+                "piece_port": 2,
+                "layout_port": 2
+            },
+            {
+                "port": 3,
+                "piece": "interposer",
+                "piece_port": 3,
+                "layout_port": 3
+            },
+            {
+                "port": 4,
+                "piece": "interposer",
+                "piece_port": 4,
+                "layout_port": 4
+            },
+            {
+                "port": 5,
+                "piece": "U1",
+                "piece_port": 1,
+                "layout_port": 5
+            },
+            {
+                "port": 6,
+                "piece": "U1",
+                "piece_port": 2,
+                "layout_port": 6
+            }
+        ]
+    }
+}

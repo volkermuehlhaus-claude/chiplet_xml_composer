@@ -1,0 +1,91 @@
+{
+    "application": "setupEM",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "purpose": [
+            0
+        ],
+        "GdsFile": "U1.gds",
+        "SubstrateFile": "U1.xml",
+        "cellname": "ASSEMBLY",
+        "model_basename": "U1",
+        "fstart": 0.0,
+        "fstop": 110.0,
+        "fstep": 1.0,
+        "refined_cellsize": 5.0,
+        "order": 2,
+        "preprocess_gds": true,
+        "variable_overrides": {},
+        "merge_polygon_size": 2.0,
+        "fill_factor_correction": false,
+        "refined_cellsize_override": [],
+        "conductor_model": "surface",
+        "cells_per_wavelength": 10.0,
+        "meshsize_max": 100.0,
+        "adaptive_mesh_iterations": 0,
+        "amr_tol": 0.01,
+        "amr_max_dof": 2000000,
+        "adaptive_mesh_conformal": false,
+        "complex_coarse_solve": true,
+        "solver_maxits": 400,
+        "solver_tol": 1e-06,
+        "iterative": false,
+        "boundary": [
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC",
+            "ABC"
+        ],
+        "margin": 50.0,
+        "air_around": 50.0
+    },
+    "ports": [
+        {
+            "portnumber": 1,
+            "source_layernum": 201,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 2,
+            "source_layernum": 202,
+            "target_layername": null,
+            "from_layername": "Metal1",
+            "to_layername": "REF_FOR_TRANSISTOR",
+            "direction": "-Z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 3,
+            "source_layernum": 203,
+            "target_layername": null,
+            "from_layername": "CUT_U1",
+            "to_layername": "TopMetal2_2",
+            "direction": "-z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        },
+        {
+            "portnumber": 4,
+            "source_layernum": 204,
+            "target_layername": null,
+            "from_layername": "CUT_U1",
+            "to_layername": "TopMetal2_2",
+            "direction": "-z",
+            "port_Z0": 50.0,
+            "voltage": 1.0
+        }
+    ],
+    "piece_of": "t582_assembly_split.simcfg",
+    "piece": "U1",
+    "fingerprint": "d72630df3521be2f",
+    "wall_sides": []
+}

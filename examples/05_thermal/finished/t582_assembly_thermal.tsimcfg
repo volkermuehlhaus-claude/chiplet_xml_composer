@@ -1,0 +1,81 @@
+{
+    "application": "setupThermal",
+    "data_format": "1.0",
+    "saved_values": {
+        "unit": 1e-06,
+        "GdsFile": "t582_assembly_thermal.gds",
+        "SubstrateFile": "t582_assembly_thermal.xml",
+        "cellname": "ASSEMBLY",
+        "purpose": [
+            0,
+            20
+        ],
+        "device_heat_sources": "coarse",
+        "fill_factor_correction": false,
+        "heat_flux_output": true,
+        "iterative": false,
+        "margin": 100.0,
+        "merge_polygon_size": 0.5,
+        "meshsize_max": 20.0,
+        "preprocess_gds": true,
+        "refined_cellsize": 2.0,
+        "variable_overrides": {}
+    },
+    "thermal": [
+        {
+            "source_layernum": 3202,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 3203,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 3204,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 3205,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.0125
+        },
+        {
+            "source_layernum": 3206,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 3207,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 3208,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 3209,
+            "target_layername": "HEAT_TRANSISTOR",
+            "type": "source",
+            "power": 0.005
+        },
+        {
+            "source_layernum": 2201,
+            "target_layername": "BACKSIDEGND",
+            "type": "constanttemp",
+            "temp": 300.0
+        }
+    ],
+    "written_with": "t582_assembly_thermal.py"
+}

@@ -23,14 +23,14 @@ import sys
 from PySide6.QtCore import QEventLoop, QFileSystemWatcher, QProcess, Qt, QThread, QTimer
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import (
-    QFileDialog, QFrame, QMainWindow, QMenu, QMessageBox, QProgressDialog, QScrollArea, QSplitter, QTabWidget,
-    QVBoxLayout, QWidget)
+    QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QLabel, QMainWindow, QMenu, QMessageBox, QProgressDialog,
+    QScrollArea, QSplitter, QTabWidget, QToolButton, QVBoxLayout, QWidget)
 
-from .. import __version__, layout, sketch
+from .. import __version__, layout, sketch, split
 from ..assembly import Assembly, AssemblyError, save_stackup, shipped_stackups
 from . import klayout
-from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog
-from .panels import GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
+from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog, SplitDialog, SplitDoneDialog
+from .panels import LOAD_MATERIALS, GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
 from .scene_view import ADD, SceneView
 
 TITLE = "Chiplet stackup composer"
@@ -61,6 +61,8 @@ class MainWindow (QMainWindow):
     """settings: a QSettings for the recently used files, or None"""
     super().__init__()
     self.settings = settings
+    # the folder the window was started in: the file dialogs start there until an assembly is opened or saved
+    self.start_folder = os.getcwd()
     self.assembly = Assembly()
     self.result = None
     self.selected = ""
@@ -97,20 +99,27 @@ class MainWindow (QMainWindow):
     side.addWidget(scroll)
     side.addWidget(self.connection)
     side.setSizes([420, 340])
-    side.setMinimumWidth(330)
-    split = QSplitter()
-    split.addWidget(self.tabs)
-    split.addWidget(side)
-    split.setStretchFactor(0, 1)
-    split.setSizes([840, 400])
-    split.setChildrenCollapsible(False)
+    # above the part: the choice for the whole assembly, whatever part is selected
+    right = QWidget()
+    column = QVBoxLayout(right)
+    column.setContentsMargins(6, 6, 6, 0)
+    column.setSpacing(6)
+    column.addWidget(self._simulation_box())
+    column.addWidget(side, 1)
+    right.setMinimumWidth(330)
+    splitter = QSplitter()
+    splitter.addWidget(self.tabs)
+    splitter.addWidget(right)
+    splitter.setStretchFactor(0, 1)
+    splitter.setSizes([840, 400])
+    splitter.setChildrenCollapsible(False)
 
     self.problems = ProblemBar(self.fix, self.select)
     central = QWidget()
     box = QVBoxLayout(central)
     box.setContentsMargins(0, 0, 0, 0)
     box.setSpacing(0)
-    box.addWidget(split, 1)
+    box.addWidget(splitter, 1)
     box.addWidget(self.problems)
     self.setCentralWidget(central)
     self._make_menus()
@@ -125,6 +134,57 @@ class MainWindow (QMainWindow):
 
     self._start(self._empty())
     self.view.setFocus()
+
+  def _simulation_box (self):
+    """What the layout is for, chosen first: EM or thermal, for the whole assembly. It decides what each die brings
+    from its own export of the KLayout plug-in (device ports or heat sources), and what File > Save layout and
+    stackup writes. One row, above the selected part."""
+    box = QFrame()
+    box.setObjectName("simulation")
+    box.setStyleSheet("#simulation { border: 1px solid #b8c4d0; border-radius: 4px; background: #f4f7fa; }")
+    row = QHBoxLayout(box)
+    row.setContentsMargins(8, 3, 8, 3)
+    row.setSpacing(0)
+    row.addWidget(QLabel("<b>Simulation</b>"))
+    row.addSpacing(10)
+    self.simulation_buttons = QButtonGroup(self)
+    for kind, text in (("em", "EM"), ("thermal", "Thermal")):
+      button = QToolButton()
+      button.setText(text)
+      button.setProperty("simulation", kind)
+      button.setCheckable(True)
+      button.setMinimumWidth(80)
+      button.setStyleSheet("QToolButton { padding: 2px 10px; }"
+                           "QToolButton:checked { font-weight: bold; background: #cfe0f3; border: 1px solid #2f6db5; }")
+      self.simulation_buttons.addButton(button)
+      row.addWidget(button)
+    self.simulation_buttons.setExclusive(True)
+    self.simulation_buttons.buttonClicked.connect(lambda b: self.set_simulation(b.property("simulation")))
+    row.addSpacing(10)
+    self.simulation_hint = QLabel()
+    self.simulation_hint.setStyleSheet("color: #6b7785;")
+    row.addWidget(self.simulation_hint, 1)
+    return box
+
+  def set_simulation (self, kind):
+    """EM or thermal: what the layout is saved for"""
+    if kind != self.assembly.simulation:
+      self.edit(lambda assembly: setattr(assembly, "simulation", kind))
+
+  def _show_simulation (self):
+    kind = self.assembly.simulation
+    for button in self.simulation_buttons.buttons():
+      button.blockSignals(True)
+      button.setChecked(button.property("simulation") == kind)
+      button.blockSignals(False)
+    self.simulation_hint.setText("setupEM, Palace" if kind == "em" else "setupThermal, Elmer")
+    tip = ("EM: each die's devices become ports, from its EM export (Devices, on the die's page)" if kind == "em" else
+           "Thermal: each die's devices become heat sources, from its thermal export (Heat sources, on the die's page)")
+    for widget in [self.simulation_hint] + self.simulation_buttons.buttons():
+      widget.setToolTip(tip)
+    thermal = kind == "thermal"
+    self.setupem_action.setText("Open in setup&Thermal" if thermal else "Open in setup&EM")
+    self.split_action.setVisible(not thermal)
 
   # -------------------- menus ---------------------------
 
@@ -155,6 +215,7 @@ class MainWindow (QMainWindow):
     self.layout_action = add(file, "Save &layout and stackup...", self.save_layout, "Ctrl+L")
     self.klayout_action = add(file, "Open in &KLayout", self.open_in_klayout)
     self.setupem_action = add(file, "Open in setup&EM", self.open_in_setupem)
+    self.split_action = add(file, "Split at the &bumps...", self.split_at_bumps)
     add(file, "Save &picture...", self.save_picture)
     file.addSeparator()
     add(file, "E&xit", self.close, "Ctrl+Q")
@@ -218,15 +279,22 @@ class MainWindow (QMainWindow):
     return [value] if isinstance(value, str) else list(value or [])
 
   def _remember (self, kind, path):
+    if kind == "assemblies":
+      self.start_folder = ""
     if self.settings:
       path = os.path.abspath(path)
       others = [p for p in self._recent(kind) if os.path.normcase(p) != os.path.normcase(path)]
       self.settings.setValue(f"recent/{kind}", [path] + others[:7])
 
   def _folder (self, kind="assemblies"):
-    """where to start looking for files"""
+    """where to start looking for files: the assembly's folder; before an assembly was opened or saved, the folder
+    the window was started in; else that of the file of this kind used last"""
+    if self.assembly.path:
+      return os.path.dirname(self.assembly.path)
+    if self.start_folder and os.path.isdir(self.start_folder):
+      return self.start_folder
     recent = self._recent(kind)
-    return os.path.dirname(self.assembly.path or (recent[0] if recent else ""))
+    return os.path.dirname(recent[0]) if recent else ""
 
   # -------------------- changes ---------------------------
 
@@ -312,8 +380,19 @@ class MainWindow (QMainWindow):
     else:
       self.refresh()
 
+  def load_material_file (self):
+    path, _ = QFileDialog.getOpenFileName(self, "Bump materials (connection_materials.json)", self._folder(),
+                                          "Material files (*.json)")
+    if path:
+      self.edit(lambda a: a.load_material_file(path))
+    else:
+      self.refresh()
+
   def edit_material (self, name):
     """Ask for the data of a bump material"""
+    if name == LOAD_MATERIALS:
+      self.load_material_file()
+      return
     dialog = MaterialDialog(self, name, self.assembly.materials())
     if dialog.exec() and dialog.changed():
       data = dialog.data()
@@ -337,6 +416,8 @@ class MainWindow (QMainWindow):
       self.edit_material(problem.value)
     elif problem.fix == "thickness":
       self.edit(lambda a: a.use_thickness(a.part(part)))
+    elif problem.fix == "bump_heights":
+      self.edit(lambda a: a.use_file_bump_heights(problem.value))
     elif problem.fix == "underfill_layer":
       number = self.assembly.free_underfill_layer(self.result)
       self.edit(lambda a: setattr(a.part(part), "underfill_layer", number))
@@ -363,17 +444,29 @@ class MainWindow (QMainWindow):
     self._refresh_tab()
     places = layout.has_places(self.assembly)
     ready, action = "Save the result with File > Save stackup only.", None
-    if places and self.current_layout():
+    exported = layout.exported_model(self.current_layout()) if places and self.current_layout() else ""
+    if exported:
+      ready, action = ("Next: simulate it in setupEM (File > Open in setupEM), or split it at the bumps.",
+                       ("Split at the bumps...", self.split_at_bumps))
+    elif places and self.current_layout():
       ready, action = "Next: add the ports in KLayout.", ("Open in KLayout", self.open_in_klayout)
     elif places:
       ready = "Next: mark what to simulate in the Layout tab, then choose File > Save layout and stackup."
+    if self.assembly.simulation == "thermal" and places:
+      missing = [p.id for p in self.assembly.dies if not p.thermal_export]
+      ready, action = ((f"Next: choose the thermal export of {', '.join(missing)} (Heat sources, on the die's page), "
+                        "then File > Save layout and stackup." if missing else
+                        "Next: File > Save layout and stackup. setupThermal opens with the model."),
+                       ("Save layout and stackup...", self.save_layout) if not missing else None)
     self.problems.show_problems(self.result.problems, ready, action)
+    self._show_simulation()
     self.undo_action.setEnabled(bool(self.undo_stack))
     self.redo_action.setEnabled(bool(self.redo_stack))
     self.stackup_action.setEnabled(self.result.ok())
     self.layout_action.setEnabled(self.result.ok() and places)
     self.klayout_action.setEnabled(self.result.ok() and places)
     self.setupem_action.setEnabled(self.result.ok() and importlib.util.find_spec("setupEM") is not None)
+    self.split_action.setEnabled(self.result.ok() and bool(exported))
     name = os.path.basename(self.assembly.path) or "new assembly"
     self.setWindowTitle(f"{'*' if self.dirty else ''}{name} - {TITLE} {__version__}")
 
@@ -433,7 +526,13 @@ class MainWindow (QMainWindow):
     self.assembly = assembly
     self.dirty = dirty
     self.saved_stackup = self.saved_layout = ""       # where the results were saved
-    self.layout_state = None      # what the layout was made from, see _layout_state()
+    self.saved_kind = ""          # what the saved layout is for: "em" or "thermal"
+    self.layout_state = None      # what the layout was made from, see Assembly.layout_state()
+    record = assembly.saved_layout                    # of an earlier session
+    if record and os.path.isfile(record["path"]):
+      self.saved_layout, self.saved_kind = record["path"], record["kind"]
+      # a thermal layout has heat source markers and dies as exported: not the layout for ports and EM
+      self.layout_state = record.get("state") if record["kind"] == "em" else None
     self.undo_stack.clear()
     self.redo_stack.clear()
     self.selected = ""
@@ -518,6 +617,7 @@ class MainWindow (QMainWindow):
     return self._save(path) if path else False
 
   def _save (self, path):
+    self.assembly.saved_layout = self._layout_record()
     try:
       self.assembly.save(path)
     except AssemblyError as e:
@@ -609,8 +709,13 @@ class MainWindow (QMainWindow):
 
   def _layout_state (self):
     """All of the assembly that the layout depends on"""
-    a = self.assembly
-    return copy.deepcopy((a.parts, a.layout_area, a._bumps, a._materials, a.extra_materials, a.bump_heights))
+    return self.assembly.layout_state()
+
+  def _layout_record (self):
+    """The saved layout, for the settings file: found again when the assembly is opened again"""
+    if not self.saved_layout:
+      return None
+    return {"path": self.saved_layout, "kind": self.saved_kind, "state": self.layout_state or ""}
 
   def current_layout (self):
     """The path of the saved layout, or "" if there is none, or if the assembly was changed since"""
@@ -623,11 +728,19 @@ class MainWindow (QMainWindow):
         string: its path, or ""
     """
     area = self.assembly.layout_area
-    dialog = SaveLayoutDialog(self, area)
+    thermal = self.assembly.simulation == "thermal"
+    if thermal and not any(p.thermal_export for p in self.assembly.dies):
+      self.show_error("For a thermal model, the dies' heat sources come from their thermal exports of the KLayout "
+                      "plug-in: choose them first (Heat sources, on each die's page).")
+      return ""
+    dialog = SaveLayoutDialog(self, area, thermal)
     if not dialog.exec():
       return ""
-    start = self.saved_layout or (os.path.splitext(self.assembly.path)[0] + "_layout.gds" if self.assembly.path
-                                  else os.path.join(self._folder(), "layout.gds"))
+    suffix = "_thermal.gds" if thermal else "_layout.gds"
+    same_kind = self.saved_layout and self.saved_kind == self.assembly.simulation
+    start = (self.saved_layout if same_kind else
+             os.path.splitext(self.assembly.path)[0] + suffix if self.assembly.path else
+             os.path.join(self._folder(), suffix[1:]))
     path, _ = QFileDialog.getSaveFileName(self, "Save layout and stackup", start, LAYOUT_FILES)
     if not path:
       return ""
@@ -642,15 +755,29 @@ class MainWindow (QMainWindow):
                   f"Replace it?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
         return ""
     assembly, result, simplify = copy.deepcopy(self.assembly), self.result, dialog.simplify.isChecked()
+    report = []
     try:
-      self.run_long("Saving the layout...", lambda: layout.save_layout(assembly, result, path, area, simplify))
+      self.run_long("Saving the layout...", lambda: report.append(
+          layout.save_layout(assembly, result, path, area, simplify, thermal)))
     except AssemblyError as e:
       self.show_error(str(e))
       return ""
-    self.saved_layout, self.layout_state = path, self._layout_state()
+    # a thermal layout has heat source markers and dies as exported: not the layout for ports and EM
+    self.saved_layout, self.layout_state = (path, None) if thermal else (path, self._layout_state())
+    self.saved_kind = self.assembly.simulation
+    self.assembly.saved_layout = self._layout_record()
+    if self.assembly.path and not self.dirty and not self.assembly.needs_new_name():
+      try:                        # nothing else changed: the settings file remembers the layout at once
+        self.assembly.save()
+      except AssemblyError:
+        pass
     self.statusBar().showMessage(f"Saved {path}, {os.path.basename(stackup)} and {os.path.basename(layout.layers_path(path))}", 8000)
     self.refresh()
-    if NextStepDialog(self, path).exec():
+    if thermal:
+      if NextStepDialog(self, path, report[0], thermal=True).exec():
+        self.start(sys.executable, ["-m", "setupEM.setupThermal", "-simcfg", layout.thermal_files(path)[0]])
+      return path
+    if NextStepDialog(self, path, report[0]).exec():
       self.open_in_klayout()
     return path
 
@@ -691,7 +818,15 @@ class MainWindow (QMainWindow):
       raise worker.error
 
   def open_in_setupem (self):
-    """The model with its ports, if there is one"""
+    """The model with its ports, if there is one; for a thermal simulation, setupThermal with the saved model"""
+    if self.assembly.simulation == "thermal":
+      saved = self.saved_kind == "thermal" and self.saved_layout and os.path.isfile(
+          layout.thermal_files(self.saved_layout)[0])
+      if not saved:
+        self.save_layout()        # at the end, it asks whether to open setupThermal
+        return
+      self.start(sys.executable, ["-m", "setupEM.setupThermal", "-simcfg", layout.thermal_files(self.saved_layout)[0]])
+      return
     path = self.current_layout()
     files = []
     if path and layout.exported_model(path):
@@ -713,6 +848,44 @@ class MainWindow (QMainWindow):
       files = ["-xmlfile", path] if path else []
     if files:
       self.start(sys.executable, ["-m", "setupEM.setupEM"] + files)
+
+  def split_at_bumps (self):
+    """Split the exported EM model at the bumps: the signal bumps are clicked in a dialog"""
+    path = self.current_layout()
+    exported = layout.exported_model(path) if path else ""
+    if not exported:
+      self.show_error("Split at the bumps starts from your EM model with its ports: save the layout, add the ports "
+                      "in KLayout and press Export for EM there.")
+      return None
+    try:
+      bumps = split.model_bumps(self.result, exported)
+      view = layout.view(self.assembly)
+    except AssemblyError as e:
+      self.show_error(str(e))
+      return None
+    if not bumps:
+      self.show_error(f"There are no bumps under a die in {os.path.basename(exported)}: nothing to split.")
+      return None
+    found = [split.bump_at(bumps, p) for p in self.assembly.signal_bumps]
+    marked, dropped = {i for i in found if i is not None}, found.count(None)
+    dialog = SplitDialog(self, view, bumps, marked, dropped)
+    if not dialog.exec():
+      return None
+    points = dialog.points()
+    self.edit(lambda a: setattr(a, "signal_bumps", points))
+    done = []
+    try:
+      assembly = copy.deepcopy(self.assembly)
+      self.run_long("Splitting the model...", lambda: done.append(
+          split.split_model(assembly, self.result, exported, points, layout=path)))
+    except AssemblyError as e:
+      self.show_error(str(e))
+      return None
+    result = done[0]
+    self.statusBar().showMessage(f"Saved {result.path} and the pieces in {result.folder}", 8000)
+    if SplitDoneDialog(self, result).exec():
+      self.start(sys.executable, ["-m", "setupEM.setupEM", "-simcfg", result.path])
+    return result
 
   def start (self, program, args):
     """Start another program. Returns True if that worked."""
