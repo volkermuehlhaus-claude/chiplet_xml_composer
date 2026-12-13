@@ -1,5 +1,5 @@
 {
-  "description": "Bump materials for example 05: the materials of the window (src/chiplet_xml_composer/data/connection_materials.json, unchanged), with a thermal conductivity added for a thermal model. The values and their sources are those of the hand-made thermal test case this example comes from; they are best guesses, see each source. Use the values of your supplier's data sheet when you know them.",
+  "description": "Bump materials for example 05: the materials of the window (src/chiplet_xml_composer/data/connection_materials.json, unchanged), with a thermal conductivity added for a thermal model. Copper's value has a source; the SnAg cap's and the underfill's have none: they are best guesses, see each material. Use the values of your supplier's data sheet when you know them.",
   "materials": {
     "Cu": {
       "label": "Copper",
@@ -9,7 +9,7 @@
       "type": "Conductor",
       "conductivity": 59600000.0,
       "color": "ff0000",
-      "source": "Bulk copper, 1.68 uOhm*cm (CRC Handbook of Chemistry and Physics). Electroplated copper can be a little lower. | thermal_conductivity: BEST GUESS (2026-11-24), bulk copper ~400 W/mK at 300 K (CRC Handbook: 401); electroplated pillar Cu not verified. Same value as k_cupillar in the earlier hand-made v2 stackup SG13G2_with_interposer_thermal_v2.xml (removed 2026-11-24).",
+      "source": "Bulk copper, 1.68 uOhm*cm (CRC Handbook of Chemistry and Physics). Electroplated copper can be a little lower. | thermal_conductivity: BEST GUESS (2026-11-24), bulk copper ~400 W/mK at 300 K (CRC Handbook: 401); electroplated pillar Cu not verified.",
       "thermal_conductivity": 400.0
     },
     "SnAg": {
@@ -21,7 +21,7 @@
       "type": "Conductor",
       "conductivity": 8130000.0,
       "color": "c0c0c0",
-      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 12.3 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf | thermal_conductivity: BEST GUESS (2026-11-24), SAC305 is usually quoted at about 58 W/mK, published Sn-Ag(-Cu) values range from about 33 to 64 W/mK; not verified for IHP's SnAg cap.",
+      "source": "NIST, Database for Solder Properties with Emphasis on New Lead-free Solders, release 4.0 (2002), table 1.18: 12.3 uOhm*cm. https://www.msed.nist.gov/solder/NIST_LeadfreeSolder_v4.pdf | thermal_conductivity: NO SOURCE. 58 W/mK is a best guess (2026-11-24), not taken from a publication and not checked for IHP's SnAg cap. Replace it with your supplier's value.",
       "thermal_conductivity": 58.0
     },
     "Underfill": {
@@ -30,7 +30,7 @@
       "permittivity": 3.5,
       "dielectric_loss_tangent": 0.018,
       "color": "d0d0d0",
-      "source": "Typical epoxy-resin flip-chip underfill: dielectric constant ~3.5-3.8, loss tangent ~0.018-0.02. See https://imapsource.org/api/v1/articles/56030-flip-chip-underfill-rf-characterization.pdf and https://www.researchgate.net/publication/224153258_Design_of_Flip-Chip_Interconnect_Using_Epoxy-Based_Underfill_Up_to_V_-Band_Frequencies_With_Excellent_Reliability - real formulations vary; consult a supplier datasheet for a specific product. | thermal_conductivity: BEST GUESS (2026-11-24), epoxy underfills are typically 0.2-0.7 W/mK (higher with filler); 0.3 as k_underfill in the earlier hand-made v2 stackup SG13G2_with_interposer_thermal_v2.xml (removed 2026-11-24). Use the supplier datasheet value when known.",
+      "source": "Typical epoxy-resin flip-chip underfill: dielectric constant ~3.5-3.8, loss tangent ~0.018-0.02. See https://imapsource.org/api/v1/articles/56030-flip-chip-underfill-rf-characterization.pdf and https://www.researchgate.net/publication/224153258_Design_of_Flip-Chip_Interconnect_Using_Epoxy-Based_Underfill_Up_to_V_-Band_Frequencies_With_Excellent_Reliability - real formulations vary; consult a supplier datasheet for a specific product. | thermal_conductivity: NO SOURCE. 0.3 W/mK is a best guess (2026-11-24) for an epoxy underfill without filler, not taken from a publication. Replace it with the value of the supplier's data sheet.",
       "thermal_conductivity": 0.3
     }
   }

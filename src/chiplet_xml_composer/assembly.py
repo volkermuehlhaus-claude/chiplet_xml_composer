@@ -25,6 +25,8 @@
 
 import contextlib
 import copy
+import dataclasses
+import hashlib
 import io
 import json
 import os
@@ -307,6 +309,8 @@ class Assembly:
     self.layout_area = None       # x1, y1, x2, y2: the part of the layout to simulate, None = all of it
     self.signal_bumps = []        # [x, y] in µm, inside each bump that is a port of an EM model split at the bumps
     self.simulation = "em"        # what the layout is saved for: "em" or "thermal"
+    self.saved_layout = None      # the last layout saved for it: {"path", "kind" ("em" or "thermal"), "state"
+                                  # (layout_state() then)}, or None
     self._bumps = _load_json(os.path.join(_DATA, "interconnect_methods.json"))
     self._materials = _load_json(os.path.join(_DATA, "connection_materials.json"))
 
@@ -673,6 +677,12 @@ class Assembly:
     if found:
       part.variables[found[0]] = found[1]
 
+  def layout_state (self):
+    """A digest of all of the assembly that its layout depends on: if it is the same, a saved layout fits"""
+    data = ([dataclasses.asdict(p) for p in self.parts], self.layout_area, self._bumps, self._materials,
+            self.extra_materials, self.bump_heights, self.simulation)
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
   # -------------------- files ---------------------------
 
   def open (self, path):
@@ -804,6 +814,8 @@ class Assembly:
       data["signal_bumps"] = [list(point) for point in self.signal_bumps]
     if self.simulation != "em":
       data["simulation"] = self.simulation
+    if self.saved_layout and self.saved_layout.get("path"):
+      data["saved_layout"] = dict(self.saved_layout, path=_relative(self.saved_layout["path"], folder))
     if self.extra_materials:
       data["materials"] = copy.deepcopy(self.extra_materials)
     return data
@@ -836,6 +848,9 @@ class Assembly:
     self.layout_area = tuple(float(v) for v in area) if area and len(area) == 4 else None
     self.signal_bumps = [[float(x), float(y)] for x, y in data.get("signal_bumps", [])]
     self.simulation = "thermal" if data.get("simulation") == "thermal" else "em"
+    saved = data.get("saved_layout")
+    self.saved_layout = (dict(saved, path=_absolute(saved["path"], folder)) if isinstance(saved, dict)
+                         and saved.get("path") and saved.get("kind") in ("em", "thermal") else None)
 
   # -------------------- undo ---------------------------
 

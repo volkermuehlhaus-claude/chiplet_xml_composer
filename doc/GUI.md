@@ -13,6 +13,9 @@ chiplet_xml_composer_gui
 
 To look around first, choose an example with **File > Open example**.
 
+Start it in the folder of your assembly: the file dialogs start there. Once an assembly is open, they start in its
+folder. `chiplet_xml_composer_gui my_assembly.chiplet` opens a file at once.
+
 ## Four steps
 
 ### 1. Choose the stackups
@@ -64,6 +67,10 @@ How to use them: [Prepare the layout](USAGE.md#4-prepare-the-layout). If your as
 | `name.chiplet` | the dies, how they are mounted, and the bumps |
 | `name.chiplet.settings.json` | the stackup files and all other settings |
 
+The settings file also remembers the layout you saved last (**File > Save layout and stackup**). When you open the
+assembly again, the window goes on from it: **Split at the bumps** and **Open in setupEM** take it and its exported
+model, without saving the layout again. If you change the assembly after that save, it asks for a new save.
+
 ## You have a .chiplet file from KiCad
 
 Open it, or drop it on the window. Dies, mounting and bumps are read from it. You only choose the stackup files.
@@ -75,8 +82,10 @@ A `.chiplet` file that you make in the window has no die positions. You cannot u
 
 ### EM or thermal: choose first
 
-At the top of the window, **Simulation: EM | Thermal** says what you simulate. Choose it before you set up the dies:
-it decides what each die brings into the model from its own layout.
+At the top of the right column, above the selected part, **Simulation: EM | Thermal** says what you simulate. It
+holds for the whole assembly, whatever part is selected. Choose it before you set up the dies: it decides what each
+die brings into the model from its own layout. Next to the buttons, the window names the program the model goes
+to (setupEM or setupThermal); the buttons' tooltip says what becomes of the dies' devices.
 
 - **EM:** the die's devices become ports, from its EM export. A die's page shows **Devices**.
 - **Thermal:** the die's devices become heat sources, from its thermal export. A die's page shows **Heat sources**.
@@ -161,17 +170,19 @@ up to 110 GHz.
 For a thermal model of the assembly, the heat sources of the dies come from the dies themselves. In the assembly
 layout, KLayout can't recognise the devices: the layout is flat, and the dies' layers have other numbers. So:
 
-1. **Give the bumps a thermal conductivity**: **Materials > Load material file...**, see
+1. **Choose Thermal** at the top of the right column (**Simulation**). The die pages then show the **Heat sources** row, and the save
+   makes a thermal model.
+2. **Give the bumps a thermal conductivity**: **Materials > Load material file...**, see
    [Other bumps](#other-bumps). The save stops with a message as long as a bump material has none.
-2. **Export each die for thermal in KLayout**, on the die's own layout with the die's own stackup (**Export for
+3. **Export each die for thermal in KLayout**, on the die's own layout with the die's own stackup (**Export for
    Thermal** of [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), 0.9.0 or newer). Each
    device becomes a heat source, with its schematic name if you chose an LVS database. You can load the powers
    there already.
-3. **Choose the export for the die**: on the die's page, **Heat sources > Choose > From a thermal export...**, and
+4. **Choose the export for the die**: on the die's page, **Heat sources > Choose > From a thermal export...**, and
    open its `<name>_thermalmap.json`. Two dies of one layout can use the same export.
-4. **Choose Thermal at the top of the window, then File > Save layout and stackup.** Besides the layout, stackup
-   and layer names, this saves `<name>.tsimcfg` for setupThermal and `<name>_thermalmap.json`.
-5. **Click Open in setupThermal.** Choose where the heat leaves the assembly (the boundary on the assembly's
+5. **File > Save layout and stackup.** Besides the layout, stackup and layer names, this saves `<name>.tsimcfg`
+   for setupThermal and `<name>_thermalmap.json`.
+6. **Click Open in setupThermal.** Choose where the heat leaves the assembly (the boundary on the assembly's
    outline has no target layer yet), check the powers, and run.
 
 [Example 05](../examples/05_thermal/) shows it step by step, from the die's layout to the temperature of each
@@ -190,7 +201,7 @@ lists what changed. A powers file of one die is loaded with the die's name, see
 [thermal_model_files.md](https://github.com/VolkerMuehlhaus/gds2palace_ihp_sg13g2/blob/main/doc/file_formats/thermal_model_files.md#an-assembly-of-dies-format-2).
 
 A thermal layout is not for EM: it has the heat source markers, and the dies are not simplified. For ports and EM,
-choose EM at the top and save the layout again.
+choose **EM** under **Simulation** and save the layout again.
 
 ### Devices of the dies, for EM
 

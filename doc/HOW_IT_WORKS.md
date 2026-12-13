@@ -529,7 +529,9 @@ of kind `stacked`: `folder`, `cell`, `reference` (the exported model), `cuts` (z
 and `external` (the probe ports). Each piece's `.simcfg` has its own `GdsFile` and `SubstrateFile`. setupEM's
 `piece_set.py` reads it like a split region of the plug-in, with the stackup as a per-piece setting and without
 port walls; `join_pieces.py` connects the links directly (no port wall calibration). Pieces of an earlier split
-that are gone are deleted.
+that are gone are deleted. A piece's fingerprint is a digest of its shapes, its stackup and its ports, not of its
+GDS file (gdstk writes the time into it): a piece that did not change keeps it, and setupEM uses its results again.
+All checks come before the first file is written, so a split that stops leaves the earlier one as it was.
 
 **Limits.** Coupling across the cut is lost, and the cut plane is a ground the assembly doesn't have. A die without
 a signal bump stays whole in the interposer piece (a note says so).
@@ -546,6 +548,6 @@ a signal bump stays whole in the interposer piece (a note says so).
   XY placement to expand it across. It has no place in the layout, so it gets no heat sources.
 - A die's heat sources keep their footprints for coarse thermal models only when the die is turned by a multiple
   of 90 degrees. An interposer can't bring a thermal export (its bumps are in no stackup of its own).
-- A connection-stack via is a single `Boundary=`-restricted Layer per bump/pillar type. It is
-  not real per-bump-position geometry. `diameter` and pad pitch/positions are not used. This is
-  a uniform approximation, not a literal instance-per-bump layout.
+- The bumps are the shapes drawn on the bump layer in the layout (from KiCad), as they are drawn: each die's bumps
+  are a derived layer, the bump shapes inside that die's underfill outline. `diameter` and the pitch of the bump
+  file are not used. Bumps that are not drawn are not in the model.

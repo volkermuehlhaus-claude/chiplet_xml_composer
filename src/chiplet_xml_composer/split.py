@@ -36,6 +36,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 
 import gdstk
+import numpy as np
 from gds2palace import stackup_reader
 
 from .assembly import AssemblyError, read_stack
@@ -309,11 +310,15 @@ def _settings_text (port):
   return "port:" + ";".join(parts)
 
 
-def _fingerprint (*paths, ports=()):
+def _fingerprint (cell, stackup, ports=()):
+  """What a piece contains: its shapes, its stackup and its ports. Not the GDS file's bytes: gdstk writes the time
+  into it, and an unchanged piece must keep its fingerprint, so that setupEM uses its results again."""
   h = hashlib.sha256()
-  for path in paths:
-    with open(path, "rb") as f:
-      h.update(f.read())
+  for p in cell.polygons:
+    h.update(f"{p.layer}/{p.datatype}:".encode())
+    h.update(np.round(p.points, 6).tobytes())
+    h.update(json.dumps(p.properties, default=str).encode())
+  h.update(ET.tostring(stackup.getroot(), encoding="utf-8"))
   h.update(json.dumps(ports, sort_keys=True).encode())
   return h.hexdigest()[:16]
 
@@ -384,6 +389,9 @@ def split_model (assembly, result, exported_simcfg, signal_bumps, layout=None):
   ports = {piece: [] for piece in pieces}      # piece -> [(port settings, set port number, shapes)]
   external = []
   probe = sorted(data.get("ports", []), key=lambda p: p["portnumber"])
+  if not probe:
+    raise AssemblyError("The exported model has no ports: add the probe ports in KLayout and export again.")
+  portmap = _portmap(exported_simcfg, set_path, [p["portnumber"] for p in probe])
   for port in probe:
     owners_of_port = {names_of.get(n, interposer if n not in owners else None) for n in _port_layers(port)}
     if None in owners_of_port:
@@ -419,7 +427,7 @@ def split_model (assembly, result, exported_simcfg, signal_bumps, layout=None):
       ports[piece].append((port, number, [gdstk.Polygon(square)]))
     links.append({"bump": [round(x, 4), round(y, 4)], "die": bump.die, "set_port": number})
 
-  # the files; the pieces of an earlier split that this one doesn't have go
+  # the files (nothing is written before here); the pieces of an earlier split that this one doesn't have go
   os.makedirs(folder, exist_ok=True)
   try:
     earlier = {e["name"] for e in _load(set_path).get("pieces", {}).get("pieces", [])}
@@ -462,7 +470,7 @@ def split_model (assembly, result, exported_simcfg, signal_bumps, layout=None):
       stackup.write(piece_xml, encoding="UTF-8", xml_declaration=True)
     except (OSError, RuntimeError) as e:
       raise AssemblyError(f"The pieces cannot be written to {folder}: {e}")
-    fingerprint = _fingerprint(piece_gds, piece_xml, ports=port_list)
+    fingerprint = _fingerprint(out, stackup, ports=port_list)
     piece_values = dict(values, GdsFile=piece + ".gds", SubstrateFile=piece + ".xml", cellname=cell.name,
                         model_basename=piece)
     piece_values.pop("sim_path", None)            # setupEM: the model next to the piece's file
@@ -481,8 +489,6 @@ def split_model (assembly, result, exported_simcfg, signal_bumps, layout=None):
     piece = next(p for p in pieces if (p, port["portnumber"]) in piece_number)
     external.append({"port": port["portnumber"], "piece": piece, "piece_port": piece_number[piece, port["portnumber"]],
                      "layout_port": port["portnumber"]})
-  if not external:
-    raise AssemblyError("The exported model has no ports: add the probe ports in KLayout and export again.")
   section = {"version": 1, "kind": "stacked", "folder": folder_name, "cell": cell.name,
              "reference": os.path.relpath(exported_simcfg, os.path.dirname(set_path)).replace("\\", "/"),
              "cuts": {die: {"z": round(cuts[die], 4), "layer": cut_layers[die]} for die in split_dies},
@@ -496,7 +502,7 @@ def split_model (assembly, result, exported_simcfg, signal_bumps, layout=None):
   set_values.pop("sim_path", None)
   set_data["pieces"] = section
   _write(set_path, set_data)
-  notes += _write_portmap(exported_simcfg, set_path, [p["portnumber"] for p in probe])
+  notes += _write_portmap(portmap, exported_simcfg, set_path)
   return SplitResult(set_path, folder, pieces, {p: len(ports[p]) for p in pieces}, notes)
 
 
@@ -505,21 +511,30 @@ def portmap_path (simcfg):
   return os.path.splitext(simcfg)[0] + "_portmap.json"
 
 
-def _write_portmap (exported_simcfg, set_path, numbers):
-  """The port map of the joined result, for Create Circuit (klayout_em_export): the exported model's, because the
-  joined result has the exported model's ports, with their numbers. Returns notes."""
+def _portmap (exported_simcfg, set_path, numbers):
+  """The exported model's port map, checked against its ports; None if there is none. Raises AssemblyError if it
+  does not fit: checked before anything is written."""
   source = portmap_path(exported_simcfg)
-  target = portmap_path(set_path)
   if not os.path.isfile(source):
-    if os.path.isfile(target):
-      os.remove(target)             # of an earlier split: it would not fit
-    return [f"{os.path.basename(source)} was not found: without it, Create Circuit can't be used on the joined "
-            "result (export the assembly for EM again)"]
+    return None
   data = _load(source)
   simulated = sorted(row["port"] for row in data.get("ports") or [] if row.get("in_simcfg"))
   if simulated != sorted(numbers):
     raise AssemblyError(f"{os.path.basename(source)} does not fit {os.path.basename(exported_simcfg)} (ports "
                         f"{simulated} and {sorted(numbers)}): export the assembly for EM again")
+  return data
+
+
+def _write_portmap (data, exported_simcfg, set_path):
+  """The port map of the joined result, for Create Circuit (klayout_em_export): the exported model's (data, from
+  _portmap), because the joined result has the exported model's ports, with their numbers. Returns notes."""
+  source = portmap_path(exported_simcfg)
+  target = portmap_path(set_path)
+  if data is None:
+    if os.path.isfile(target):
+      os.remove(target)             # of an earlier split: it would not fit
+    return [f"{os.path.basename(source)} was not found: without it, Create Circuit can't be used on the joined "
+            "result (export the assembly for EM again)"]
   data["note"] = ("The port map of the joined result of " + os.path.basename(set_path) + ", the model split at the "
                   "bumps: the same ports as the exported model " + os.path.basename(exported_simcfg) + ", copied "
                   "from its port map by chiplet_xml_composer. " + str(data.get("note") or ""))

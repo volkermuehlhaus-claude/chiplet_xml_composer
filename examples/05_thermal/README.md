@@ -87,7 +87,7 @@ no netlist. With a netlist, they are the instance names. Load the file with **Lo
 save, or on the command line:
 
 ```bash
-python -m gds2palace.util_thermal_map map T582_die_powers.csv T582_die_thermal.tsimcfg
+python -m gds2palace.util_thermal_map T582_die_thermal_thermalmap.json T582_die_powers.csv T582_die_thermal.tsimcfg
 ```
 
 ## Step 3: Open the KiCad export
@@ -98,7 +98,7 @@ Start `chiplet_xml_composer_gui`, choose **File > Open**, and open
 <img src="images/3_open.png" alt="The window after opening the file: the interposer and die U1, flip chip on copper pillars, still without stackups" width="750">
 
 The window knows from KiCad that there is one die, U1, face down on copper pillars (`cupillar_opt1`). First,
-choose **Thermal** at the top (**Simulation: EM | Thermal**): it tells the window that the dies bring their heat
+choose **Thermal** under **Simulation**, at the top of the right column: it tells the window that the dies bring their heat
 sources. Then follow the bottom line:
 
 1. **The stackup of the interposer:** [`interposer_IntM4TM2.xml`](../../test_data/interposer_IntM4TM2.xml) in the
@@ -115,8 +115,9 @@ sources. Then follow the bottom line:
 The window checks that the export belongs to the die: same layout, not changed since the export, same stackup.
 If you change the die's layout later, it tells you to export again.
 
-> **The bump materials:** copper 400 W/mK, the SnAg cap 58 W/mK, the underfill 0.3 W/mK. These are best guesses
-> from the literature, each with its source in the file. Use your supplier's values when you know them.
+> **The bump materials:** copper 400 W/mK (bulk copper, CRC Handbook), the SnAg cap 58 W/mK, the underfill
+> 0.3 W/mK. **The SnAg and underfill values have no source:** they are best guesses, and the file says so. Use your
+> supplier's values when you know them.
 
 ## Step 4: Save the layout for thermal simulation
 
@@ -128,7 +129,7 @@ The note at the bottom is right: U1 is 390 µm tall and the interposer strip onl
 it by 15 µm on both sides. The test case is drawn like this. A note doesn't stop anything.
 
 Choose **File > Save layout and stackup**. The dialog says that it saves the layout for a thermal simulation, as
-chosen at the top:
+chosen under **Simulation**:
 
 <img src="images/4_save.png" alt="The save dialog: layout for a thermal simulation, with the heat sources of the dies" width="420">
 
@@ -164,13 +165,16 @@ names and powers:
 
 <img src="images/6_setupthermal.png" alt="setupThermal with the eight heat sources of U1, their names and powers, and the heat sink at 300 K" width="750">
 
-Two things to set:
+What to set:
 
 1. **Where the heat leaves:** the last row is the boundary on the assembly's outline, still without a target layer.
    Choose `BACKSIDEGND`, the back of the interposer, at 300 K. That is the heat sink.
 2. **The device models:** on the **Mesh** tab, set **Device heat sources** to **coarse**. Each transistor is then
    meshed as a simple block, and its temperature comes from a correction made for this transistor type. See
    [Coarse or fine?](#coarse-or-fine) below.
+3. **The mesh**, also on the **Mesh** tab: **Mesh size at heat sources** 2 µm and **Mesh cell maximum size** 20 µm
+   (instead of 5 and 100). The numbers below are for this mesh.
+4. **Result output:** tick **Heat flux and temperature gradient**, for the heat flux pictures in [The way of the heat](#the-way-of-the-heat).
 
 Then create the model and run it. Meshing takes about a minute, Elmer about two (97,000 nodes, on a laptop).
 
@@ -191,8 +195,9 @@ sink at 300 K:
 | `U1.npn13G2@287600,131330` | 5 mW | 33.1 K | 35.0 K |
 | `U1.npn13G2@287600,139330` | 5 mW | 33.2 K | 35.1 K |
 
-The names are the ones from your circuit, with `U1.` in front: use them for the temperature of each instance in
-the next circuit simulation. The two middle transistors of the 12.5 mW column are 2 K hotter than the two at its
+The names are those of the die's export, with `U1.` in front. Here they are the pcell and its position, as this
+layout has no netlist (step 2); with a netlist, they are your instance names, and you can use them for the
+temperature of each instance in the next circuit simulation. The two middle transistors of the 12.5 mW column are 2 K hotter than the two at its
 ends: they have hot neighbours on both sides.
 
 More than half of a transistor's temperature rise happens within a few micrometers of it: the die as a whole gets
@@ -299,7 +304,7 @@ stops before Elmer.
 | the layouts of interposer and die | IHP's T582 test layouts, from a thermal test case of gds2palace (`thermal_simulation_using_Elmer_advanced_v2`) |
 | the eight transistors on the die | added by us: `npn13G2` pcells of [IHP's PDK](https://github.com/IHP-GmbH/IHP-Open-PDK), in the place of the test case's two hand-drawn heat sources (20 mW and 50 mW) |
 | the KiCad file [`t582_assembly.chiplet`](t582_assembly/outputs/t582_assembly.chiplet) | made by us, in the format of [example 04](../04_from_kicad/), for this assembly |
-| the bump materials | the window's materials, with thermal conductivities from the test case (best guesses, sources in the file) |
+| the bump materials | the window's materials, with thermal conductivities: copper from the CRC Handbook; SnAg and underfill best guesses without a source |
 
 The inputs are made from the test case with
 [`tools/make_example_05_inputs.py`](../../tools/make_example_05_inputs.py), everything else with

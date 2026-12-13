@@ -264,8 +264,13 @@ class PartPanel (QWidget):
     if part.thermal_export:
       from ..thermal import read_export
       try:
+        from ..em import count
+        from ..thermal import MAP_SUFFIX
         export = read_export(part.thermal_export)
-        text = f"{os.path.basename(part.thermal_export)} ({len(export.thermal_map.get('sources') or [])})"
+        name = os.path.basename(part.thermal_export)
+        # two lines, as the EM export's: the export's name, and what it brings
+        text = (f"{name[:-len(MAP_SUFFIX)] if name.endswith(MAP_SUFFIX) else name}\n"
+                f"{count(len(export.thermal_map.get('sources') or []), 'heat source')}")
       except AssemblyError as e:
         text = f"{os.path.basename(part.thermal_export)}: cannot be read"
         tip = str(e)

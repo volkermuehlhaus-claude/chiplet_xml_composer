@@ -3,6 +3,7 @@ setupEM pieces set, and the signal bumps in the settings file."""
 
 import json
 import os
+import time
 
 import gdstk
 import numpy as np
@@ -99,7 +100,7 @@ def test_split_at_one_signal_bump(tmp_path):
     assert np.allclose(u1["U1_bondline"], (cut, z["U1_bondline"][1])) and np.allclose(u1["U1_CuPillar"], (cut, bumps[0][1]))
     assert np.allclose(u1["U1_SnAgCap"], bumps[1])
     for name, (zmin, zmax) in z.items():
-        if name in result.info["U1"]["layers"][0]["name"] or name.startswith("U1_"):
+        if name.startswith("U1_"):                                        # the bondline and bumps: above
             continue
         own = [p for p, info in result.info.items() if name in {d["name"] for d in info["dielectrics"]}
                | {l["name"] for l in info["layers"]}]
@@ -151,7 +152,8 @@ def test_setupem_reads_the_set(tmp_path):
     a, result, simcfg = exported(tmp_path)
     done = split.split_model(a, result, simcfg, [U1_PADS[0], U2_PADS[2]])
     s = piece_set.PieceSet(done.path)
-    assert s.stacked and [r["piece"] for r in s.rows()] == ["ip", "U2", "U1"] or [r["piece"] for r in s.rows()] == ["ip", "U1", "U2"]
+    assert s.stacked
+    assert [r["piece"] for r in s.rows()] in (["ip", "U2", "U1"], ["ip", "U1", "U2"])
     for row in s.rows():
         assert os.path.basename(s.effective_values(row)["SubstrateFile"]) == row["piece"] + ".xml"
 
@@ -193,3 +195,41 @@ def test_signal_bumps_in_the_settings_file(tmp_path):
     b = Assembly()
     b.open(path)
     assert b.signal_bumps == [[1.5, 2.5]]
+
+
+def test_nothing_written_when_it_stops(tmp_path):
+    """Every check comes before the first file is written: no pieces, no set, no port map of a split that stopped"""
+    a, result, simcfg = exported(tmp_path, ports=[])
+    set_path, folder = split.files(os.path.join(str(tmp_path), "asm.gds"))
+    with pytest.raises(AssemblyError, match="no ports"):
+        split.split_model(a, result, simcfg, [U1_PADS[0]])
+    a, result, simcfg = exported(tmp_path)
+    rows = json.load(open(split.portmap_path(simcfg)))
+    rows["ports"].pop()
+    json.dump(rows, open(split.portmap_path(simcfg), "w"))
+    with pytest.raises(AssemblyError, match="does not fit"):
+        split.split_model(a, result, simcfg, [U1_PADS[0]])
+    assert not os.path.exists(set_path) and not os.path.exists(folder)
+    assert not os.path.exists(split.portmap_path(set_path))
+
+
+def test_fingerprints_stay(tmp_path):
+    """A piece that did not change keeps its fingerprint (setupEM uses its results again), also when its layout was
+    written again: gdstk writes the time into the file. A change of the piece changes it."""
+    import datetime
+    a, result, simcfg = exported(tmp_path)
+
+    def fingerprints():
+        done = split.split_model(a, result, simcfg, [U1_PADS[0]])
+        return {p["name"]: p["fingerprint"] for p in json.load(open(done.path))["pieces"]["pieces"]}
+
+    first = fingerprints()
+    time.sleep(1.1)                                       # gdstk's time in the file: in seconds
+    gds = simcfg.replace(".simcfg", ".gds")
+    gdstk.read_gds(gds).write_gds(gds, timestamp=datetime.datetime(2001, 2, 3))
+    assert fingerprints() == first
+    library = gdstk.read_gds(gds)
+    library.top_level()[0].add(gdstk.rectangle((0, 0), (1, 1), layer=split.FIRST_PORT_LAYER))      # port 1, bigger
+    library.write_gds(gds)
+    changed = fingerprints()
+    assert changed["ip"] != first["ip"] and changed["U1"] == first["U1"]

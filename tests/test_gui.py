@@ -480,7 +480,7 @@ def test_thermal_layout(window, monkeypatch, tmp_path):
     answer(monkeypatch, "getOpenFileName", path)
     w.panel._choose_export()
     assert w.assembly.part("U1").thermal_export == os.path.abspath(path) and not w.errors
-    assert any("die_thermal_thermalmap.json (2)" in label.text() for label in w.panel.findChildren(QLabel))
+    assert any(label.text().endswith("die_thermal\n2 heat sources") for label in w.panel.findChildren(QLabel))
     w.undo()
     assert not w.assembly.part("U1").thermal_export
     w.redo()
@@ -588,3 +588,44 @@ def test_em_devices(window, monkeypatch, tmp_path):
     assert w.save_layout() == out and not w.errors
     assert "U1: 1 device replaced by 2 ports" in texts[0] and "Create Circuit" in texts[0]
     assert {p.layer for p in gdstk.read_gds(out).top_level()[0].polygons} >= {298, 299}
+
+
+def test_saved_layout_is_remembered(window, monkeypatch, tmp_path):
+    """The saved layout is found again when the assembly is opened again: Split at the bumps and setupEM go on from
+    it, without saving the layout again (which would replace the ports drawn in KLayout)"""
+    from test_split import export
+    w = window
+    assert w.open_file(layout_files(tmp_path))
+    w.set_stackup("ip", INTERPOSER)
+    w.set_stackup("U1", DIE)
+    mine = os.path.join(str(tmp_path), "mine.chiplet")
+    answer(monkeypatch, "getSaveFileName", mine)
+    assert w.save_as() and not w.dirty
+    out = os.path.join(str(tmp_path), "out.gds")
+    monkeypatch.setattr(SaveLayoutDialog, "exec", lambda self: self.simplify.setChecked(False) or 1)
+    monkeypatch.setattr(NextStepDialog, "exec", lambda self: 0)
+    answer(monkeypatch, "getSaveFileName", out)
+    assert w.save_layout() == out and not w.dirty         # the settings file was written at once
+    export(out)
+    assert w.open_file(mine)
+    assert w.current_layout() == out and w.split_action.isEnabled()
+    w.set_layout_area((1200.0, -1900.0, 1500.0, -1500.0))
+    assert not w.current_layout()                         # the assembly has changed since
+    w.undo()
+    assert w.current_layout() == out
+
+
+def test_file_dialogs_start_in_the_start_folder(window, monkeypatch, tmp_path):
+    """Before an assembly is opened or saved, the file dialogs start in the folder the window was started in; then
+    in the assembly's folder"""
+    w = window
+    start = os.path.join(str(tmp_path), "here")
+    os.makedirs(start)
+    w.start_folder = start
+    w._remember("stackups", os.path.join(str(tmp_path), "elsewhere", "s.xml"))
+    asked = []
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda parent, title, folder, *args: asked.append(folder) or ("", ""))
+    w.open()
+    assert asked.pop() == start and w._folder("stackups") == start
+    assert w.open_file(layout_files(tmp_path))
+    assert w._folder() == os.path.dirname(w.assembly.path) and not w.start_folder

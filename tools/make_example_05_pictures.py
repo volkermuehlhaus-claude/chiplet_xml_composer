@@ -217,6 +217,7 @@ def window_pictures ():
     widget.show()
     shot(name, widget)
     widget.close()
+  window.dirty = False          # else closing asks whether to save, in a dialog that is never on screen
   window.close()
   if os.path.exists(settings):
     os.remove(settings)

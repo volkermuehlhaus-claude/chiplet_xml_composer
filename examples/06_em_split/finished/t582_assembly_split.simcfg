@@ -114,7 +114,7 @@
                 "label": "the interposer, with the bumps up to the cut",
                 "gds": "t582_assembly_split_pieces/interposer.gds",
                 "simcfg": "t582_assembly_split_pieces/interposer.simcfg",
-                "fingerprint": "e443214bc1e6b6f2",
+                "fingerprint": "7ac40efba4f842be",
                 "ports": {
                     "1": 1,
                     "2": 2,
@@ -129,7 +129,7 @@
                 "label": "the die, with its bumps from the cut up",
                 "gds": "t582_assembly_split_pieces/U1.gds",
                 "simcfg": "t582_assembly_split_pieces/U1.simcfg",
-                "fingerprint": "15cb77181eda30ff",
+                "fingerprint": "d72630df3521be2f",
                 "ports": {
                     "1": 5,
                     "2": 6,

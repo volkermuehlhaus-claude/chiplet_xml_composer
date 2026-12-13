@@ -175,7 +175,7 @@ at the bumps, into one model for the interposer and one for each die. setupEM ru
 
 **Devices** of a die come from the die's own export of the KLayout plug-in, as for a single chip: for EM, its
 devices replaced by ports (Create Circuit puts the PDK models back), for thermal, its heat sources. Choose EM or
-thermal at the top of the window first. See [Devices of the dies, for EM](GUI.md#devices-of-the-dies-for-em).
+thermal first, under **Simulation** at the top of the window's right column. See [Devices of the dies, for EM](GUI.md#devices-of-the-dies-for-em).
 
 ## 6. Face up or flip chip
 
@@ -283,5 +283,6 @@ in the assembly and merges their heat sources, names and powers into one setupTh
 
 All other messages are in the [reference](REFERENCE.md#error-messages).
 
-**What the tool cannot do (yet):** dies on top of dies, more than one interposer, package
-substrates, and placing the layout.
+**What the tool cannot do (yet):** dies on top of dies, more than one interposer, and package
+substrates. The command line doesn't place the layout either: the window does, see
+[GUI.md](GUI.md#save-layout-and-stackup).

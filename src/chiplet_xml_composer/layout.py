@@ -51,6 +51,7 @@ VIA_MERGE = 2                 # µm, the default of gds_prepare_for_EM
 TOP_CELL = "ASSEMBLY"
 # in KLayout, on a black or a white background
 INTERPOSER_COLOR, BUMP_COLOR = "#f0962a", "#c8622f"
+PORT_COLOR = "#e040e0"           # the dies' device ports
 DIE_COLORS = ("#4d9bf0", "#4cc26a", "#b57be0", "#d8b820")
 
 
@@ -247,8 +248,11 @@ def _find_bumps (assembly, chips):
   for part_id, chip in chips.items():
     metal = chip.top_metal()
     metals[part_id] = (metal[0], _shapes(chip.reference, metal[1])) if metal else ("", [])
+  found = _layers_of(interposer.cell)
   for layer, dies in users.items():
-    drawn = [Bump(p.points) for p in _joined(_shapes(interposer.reference, layer))]
+    # as build_layout takes them: on the bump file's datatype, else on datatype 0
+    drawn_on = layer if layer in found or (layer[0], 0) not in found else (layer[0], 0)
+    drawn = [Bump(p.points) for p in _joined(_shapes(interposer.reference, drawn_on))]
     centers = [tuple((b.outline.min(axis=0) + b.outline.max(axis=0)) / 2) for b in drawn]
     for chip in dies:
       inside = gdstk.inside(centers, [gdstk.Polygon(chip.outline)]) if centers else ()
@@ -556,7 +560,7 @@ def exported_model (path):
     return ""
 
 
-def _save_layer_names (assembly, result, chips, used, path, markers=None):
+def _save_layer_names (assembly, result, chips, used, path, markers=None, device_ports=()):
   """Write a layer properties file for KLayout: a group for each part, with the names of the combined stackup.
   Only the metals that are connected, the bumps, and the marked area are visible: there, ports are placed. The
   port tool of klayout_em_export takes only the visible layers.
@@ -564,6 +568,8 @@ def _save_layer_names (assembly, result, chips, used, path, markers=None):
       chips (dict): part id -> _Chip, the parts in the layout
       used (set): (layer, datatype) that are in the layout
       markers (dict): of a thermal layout: group name -> [(layer, name)], the heat source markers, hidden
+      device_ports (list): of an EM layout: (layer, name) of the dies' device ports. They are listed, so that a new
+        save doesn't take them for ports drawn since (has_ports()).
   """
   materials = {m.name: m.color for m in result.materials.materials}
   material_of = {m.name: m.material for m in result.metals.metals}
@@ -597,6 +603,8 @@ def _save_layer_names (assembly, result, chips, used, path, markers=None):
       name = bump["name"][len(part_id) + 1:] if bump["name"].startswith(part_id + "_") else bump["name"]
       bumps.setdefault((bump["gds"], 0), (f"{name}  (bumps)", i == 0))
   groups.append(("bumps", [(key, name, BUMP_COLOR, "I1", shown) for key, (name, shown) in bumps.items()]))
+  if device_ports:
+    groups.append(("device ports", [((layer, 0), name, PORT_COLOR, "I1", True) for layer, name in device_ports]))
   for group, entries in (markers or {}).items():
     groups.append((group, [((layer, 0), name, "#ff8080", "I1", False) for layer, name in entries]))
 
@@ -700,6 +708,7 @@ def save_layout (assembly, result, path, area=None, simplify=True, thermal=False
     if not _reaches(chips[assembly.interposer.id].outline, window):
       raise AssemblyError("The marked area is beside the interposer.")
   report = sources = markers = None
+  device_layers = []
   if thermal:
     report, sources, markers, write_thermal = _thermal_sources(assembly, result, chips, path, window)
   else:
@@ -719,13 +728,15 @@ def save_layout (assembly, result, path, area=None, simplify=True, thermal=False
       flat.add(gdstk.rectangle(area[:2], area[2:], layer=REGION[0], datatype=REGION[1]))
     library.add(flat)
   if not thermal and exports:
-    report = _em_ports(assembly, result, chips, exports, flat if flat is not None else top, window, notes)
+    report = _em_ports(assembly, result, chips, exports, flat if flat is not None else top, area, notes)
+    device_layers = report.pop("layers")
   try:
     _em.write_gds(library, path, max_points=8190)
   except (OSError, RuntimeError) as e:
     raise AssemblyError(f"{path} cannot be written: {e}")
   save_stackup(replace(result, tree=stackup_for(result, chips)), stackup_path(path))
-  _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path), markers)
+  _save_layer_names(assembly, result, chips, _layers_of(top if flat is None else flat), layers_path(path), markers,
+                    device_layers)
   if thermal:
     write_thermal["write"]()
   return report
@@ -744,18 +755,20 @@ def _em_sources (assembly, chips):
   return exports, {part_id: (export, {}) for part_id, export in exports.items()}, notes
 
 
-def _em_ports (assembly, result, chips, exports, cell, window, notes):
-  """Add the dies' device ports to cell. Returns the report of the EM save (see save_layout)."""
+def _em_ports (assembly, result, chips, exports, cell, area, notes):
+  """Add the dies' device ports to cell. Returns the report of the EM save (see save_layout), with "layers": the
+  (layer, name) of the device ports, for the layer names."""
   layers = _em.free_port_layers({number for number, _ in _layers_of(cell)})
   report = {"devices": {}, "ports": {}, "without": [p.id for p in assembly.dies if p.id in chips and p.id not in
-                                                     exports], "notes": list(notes)}
+                                                     exports], "notes": list(notes), "layers": []}
   for part_id, export in exports.items():
-    placed = _em.device_ports(export, chips[part_id], _thermal.layer_names(result.info[part_id]), layers, window)
+    placed = _em.device_ports(export, chips[part_id], _thermal.layer_names(result.info[part_id]), layers, area)
     if placed.polygons:
       cell.add(*placed.polygons)
     report["devices"][part_id] = len(placed.devices)
     report["ports"][part_id] = placed.ports
     report["notes"] += placed.notes
+    report["layers"] += [(number, f"{name}  ({part_id})") for number, name in placed.layers]
   return report
 
 

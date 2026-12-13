@@ -147,17 +147,21 @@ class DevicePorts:
   devices: dict                # new device id -> {"pcell", "params"}
   ports: int                   # number of ports (terminals)
   notes: list = field(default_factory=list)
+  layers: list = field(default_factory=list)      # (layer, name) of each port, for the layer names in KLayout
 
 
-def device_ports (export, chip, names, layers, window=None):
+def device_ports (export, chip, names, layers, area=None):
   """The die's device ports from its EM export, at the die's place in the assembly.
   Args:
       chip: the die's _Chip (layout.py): where and how it is placed
       names (dict): the die's layer names: own name -> name in the combined stackup (thermal.layer_names)
       layers (iterator): the port layers to use, one per port
-      window (tuple): x1, y1, x2, y2 of the saved area, or None: ports outside it are left out
+      area (tuple): x1, y1, x2, y2 of the marked area, or None. A device with all of its ports outside it is left
+        out; one with only some of them inside stops the save: without a terminal, Create Circuit can't put it back.
   Returns:
       DevicePorts
+  Raises:
+      AssemblyError
   """
   _, precision = gdstk.gds_units(export.gds)
   dbu = precision / 1e-6                    # µm of the die's ids
@@ -165,7 +169,7 @@ def device_ports (export, chip, names, layers, window=None):
   cell = next((c for c in library.cells if c.name == export.cellname), None) or library.top_level()[0]
   rows = {row["layer"]: row for row in export.device_rows()}
   table = export.devices()
-  new_ids, out, notes, count = {}, [], [], 0
+  new_ids, out, notes, count, port_names = {}, [], [], 0, []
 
   def place (points):
     return chip.origin + chip._turn(points)
@@ -185,19 +189,23 @@ def device_ports (export, chip, names, layers, window=None):
   by_layer = {}
   for polygon in cell.polygons:
     if polygon.layer in rows and polygon.datatype == 0:
-      by_layer.setdefault(polygon.layer, []).append(polygon)
+      by_layer.setdefault(polygon.layer, []).append((place(polygon.points), polygon.properties))
+  by_device = {}                            # a device's ports go in together, or not at all
   for layer in sorted(by_layer):
-    row = rows[layer]
-    shapes = []
-    for polygon in by_layer[layer]:
-      points = place(polygon.points)
-      if window is not None and not _inside(points, window):
+    by_device.setdefault(rows[layer]["device"], []).append(layer)
+  ports_layers = []
+  for old, device_layers in by_device.items():
+    if area is not None:
+      inside = [all(_inside(points, area) for points, _ in by_layer[layer]) for layer in device_layers]
+      if not any(inside):
+        notes.append(f"{chip.part.id}: {old.split('@')[0]} is outside the marked area: left out")
         continue
-      shapes.append((points, polygon.properties))
-    if not shapes:
-      notes.append(f"{chip.part.id}: the port of {row['terminal']} of {row['device'].split('@')[0]} is outside the "
-                   "saved area: left out")
-      continue
+      if not all(inside):
+        raise AssemblyError(f"{chip.part.id}: the marked area cuts through {old.split('@')[0]} (some of its ports are "
+                            "outside it). Mark an area with all of the device, or none of it.")
+    ports_layers += device_layers
+  for layer in ports_layers:
+    row = rows[layer]
     try:
       number = next(layers)
     except StopIteration:
@@ -205,7 +213,8 @@ def device_ports (export, chip, names, layers, window=None):
     count += 1
     device = new_id(row["device"])
     info = table.get(row["device"])
-    for points, properties in shapes:
+    port_names.append((number, f"{device.split('@')[0]} {row['terminal']}"))
+    for points, properties in by_layer[layer]:
       polygon = gdstk.Polygon(points, layer=number, datatype=0)
       settings = _settings(_value(properties, PROPERTY_SETTINGS), names)
       if settings:
@@ -218,12 +227,12 @@ def device_ports (export, chip, names, layers, window=None):
         polygon.set_gds_property(PROPERTY_INFO, text)
       out.append(polygon)
   devices = {new_id(old): info for old, info in table.items() if old in new_ids}
-  return DevicePorts(out, devices, count, notes)
+  return DevicePorts(out, devices, count, notes, port_names)
 
 
-def _inside (points, window):
-  x1, y1, x2, y2 = window
-  return all(x1 <= x <= x2 and y1 <= y <= y2 for x, y in points)
+def _inside (points, area):
+  x1, y1, x2, y2 = area
+  return all(x1 - 1e-6 <= x <= x2 + 1e-6 and y1 - 1e-6 <= y <= y2 + 1e-6 for x, y in points)
 
 
 def write_gds (library, path, **options):

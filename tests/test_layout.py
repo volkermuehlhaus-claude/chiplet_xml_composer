@@ -135,6 +135,22 @@ def test_bumps_without_a_connection(tmp_path):
     assert "U1 has no bumps on GDS layer 510/35 of the interposer layout." in layout.view(a).notes
 
 
+def test_bumps_on_datatype_0(tmp_path):
+    """Bumps drawn on datatype 0 instead of the bump file's 35: the view finds them as the save takes them"""
+    a = opened(tmp_path)
+    path = os.path.join(str(tmp_path), "gds", "ip.gds")
+    library = gdstk.read_gds(path)
+    for p in library.top_level()[0].polygons:
+        if p.layer in (500, 501):
+            p.datatype = 0
+    library.write_gds(path)
+    v = layout.view(a)
+    assert not v.notes and Counter(b.die for b in v.bumps) == {"U1": 3, "U2": 3}
+    saved = os.path.join(str(tmp_path), "asm.gds")
+    layout.save_layout(a, a.build(), saved, simplify=False)
+    assert len([p for p in gdstk.read_gds(saved).top_level()[0].get_polygons() if p.layer == 500]) == 12
+
+
 def test_dies_at_the_wrong_place(tmp_path):
     a = opened(tmp_path)
     a.part("U2").position = (450.0, 300.0)

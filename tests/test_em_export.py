@@ -196,3 +196,34 @@ def test_settings_file_keeps_choices (tmp_path):
     b = type(a)()
     b.open(a.path)
     assert b.simulation == "thermal" and b.part("U1").em_export == a.part("U1").em_export
+
+
+def test_device_and_the_marked_area (tmp_path):
+    """A device's ports go in together: a marked area without the device leaves it out, one that cuts through it
+    stops the save (Create Circuit could not put the device back)"""
+    a = opened(tmp_path)
+    a.part("U1").em_export = die_export(tmp_path)
+    result = a.build()
+    path = os.path.join(str(tmp_path), "asm.gds")
+    minus, plus = (CORNER + WHERE["U1"](x, -28.0) for x in (10.0, 30.0))
+
+    def area (*points, margin=3.0):
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        return (min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin)
+
+    report = layout.save_layout(a, result, path, area(minus, plus), simplify=False)
+    assert report["ports"] == {"U1": 2}
+    with pytest.raises(AssemblyError, match="cuts through rsil"):
+        layout.save_layout(a, result, os.path.join(str(tmp_path), "cut.gds"), area(minus), simplify=False)
+    assert not os.path.exists(os.path.join(str(tmp_path), "cut.gds"))
+    report = layout.save_layout(a, result, path, area(minus + (0, 60)), simplify=False)
+    assert report["ports"] == {"U1": 0} and any("rsil is outside the marked area" in n for n in report["notes"])
+    assert not [p for p in polygons(path) if 201 <= p.layer <= 299]
+
+
+def test_device_ports_in_the_layer_names (tmp_path):
+    """The .lyp lists the device ports: a new save doesn't take them for ports drawn in KLayout since"""
+    _, _, path, _ = saved(tmp_path)
+    assert not layout.has_ports(path)
+    text = open(layout.layers_path(path), encoding="utf-8").read()
+    assert "<source>299/0@1</source>" in text and "rsil MINUS  (U1)" in text and "device ports" in text

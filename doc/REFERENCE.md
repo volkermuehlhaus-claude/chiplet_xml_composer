@@ -16,7 +16,7 @@ chiplet_xml_composer_gui [FILE.chiplet]
 
 See [The window](GUI.md). It needs PySide6 and setupEM: `pip install -e ".[gui]"`.
 
-**Simulation: EM | Thermal**, at the top of the window, says what **File > Save layout and stackup** saves the layout
+**Simulation: EM | Thermal**, at the top of the right column, says what **File > Save layout and stackup** saves the layout
 for. It is kept per assembly in `NAME.chiplet.settings.json` (`"simulation": "thermal"`; EM when it is not there). It
 decides:
 
@@ -27,6 +27,12 @@ decides:
 | Default layout file name | `<assembly>_layout.gds` | `<assembly>_thermal.gds` |
 | Written next to the layout | `.xml`, `.lyp` | `.xml`, `.lyp`, `.tsimcfg`, `_thermalmap.json` |
 | Next | KLayout: ports, Export for EM; then **Split at the bumps...** | setupThermal |
+
+The settings file also keeps the layout saved last: `"saved_layout": {"path", "kind" ("em" or "thermal"), "state"}`,
+the path relative to the `.chiplet` file. `state` is a digest of everything the layout depends on
+(`Assembly.layout_state()`: parts, marked area, bumps, materials, simulation). When the assembly is opened again with
+the same state, Split at the bumps and Open in setupEM go on from that layout. The `.lyp` of an EM save lists the dies'
+device ports (group "device ports"), so a new save asks only about ports drawn since.
 
 Switching keeps both exports of each die; only the one shown changes. Both exports come from the KLayout plug-in
 klayout_em_export, made on the die's own layout. How to make them:
@@ -60,15 +66,18 @@ the window lists what was done, e.g. `U1: 1 device replaced by 2 ports`, and
 | `<die>: the stackup <file> of <export> was not found: make sure it is the die's stackup` | note | As it says. |
 | `<die>: <export> has ports that are not device ports (...): they are left out, add the ports of the assembly in its own layout` | note (EM) | The die's export needs only the replaced devices. Draw the probe ports in the assembly. |
 | `<die>: <export> does not name the type of <device>: Create Circuit will guess it from the cell name` | note (EM) | An export of a plug-in before 0.9.0. Export the die again. |
-| `<die>: the port of <terminal> of <device> is outside the saved area: left out` | note (EM) | Mark a larger area, or put the device back in Create Circuit by hand. |
+| `<die>: <device> is outside the marked area: left out` | note (EM) | Fine: the device is not in the model. All of its ports are left out together. |
+| `<die>: the marked area cuts through <device> (some of its ports are outside it). Mark an area with all of the device, or none of it.` | problem (EM) | Without a terminal, Create Circuit can't put the device back. Move the area's edge. |
 | `Too many device ports: the port layers 201 to 299 are all taken` | problem (EM) | Save a smaller area. |
 | `<export> was not found: choose an EM export of klayout_em_export (...)` | problem (EM) | Choose the `<name>_portmap.json` that Export for EM wrote. |
 | `The layout <file> of the EM export <export> was not found` | problem (EM) | Keep the export's `.gds` next to its port map. |
 | `For a thermal model, the dies' heat sources come from their thermal exports of the KLayout plug-in: choose them first (...)` | problem (thermal) | Choose at least one die's thermal export. |
+| `For a thermal model, every bump material needs a thermal conductivity. <materials> has none: load a material file with thermal_conductivity (...)` | problem (thermal) | Load a bump materials file with `thermal_conductivity`, see [Other bumps](GUI.md#other-bumps). |
 
 **File > Split at the bumps...** is on when the saved layout has a model exported for EM in KLayout
 (`<layout>_em.simcfg`). It writes `<layout>_split.simcfg` (a setupEM pieces set) and `<layout>_split_pieces/` (per
-chip `.gds`, `.xml`, `.simcfg`), and starts setupEM with the set. How to use it:
+chip `.gds`, `.xml`, `.simcfg`). Then it shows what was written and offers **Open in setupEM**, which opens setupEM
+with the set. How to use it:
 [Split the EM model at the bumps](GUI.md#split-the-em-model-at-the-bumps); the file format:
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md#em-split-at-the-bumps).
 
@@ -79,8 +88,9 @@ Result...** puts the devices' PDK models back on the joined result, which it fin
 `<layout>_em_portmap.json was not found: without it, Create Circuit can't be used on the joined result (export the
 assembly for EM again)`.
 
-The split stops with one of these messages, and writes nothing:
+The split stops with one of these messages, and writes nothing (all checks come before the first file is written):
 
+- `Mark at least one signal bump: it becomes the port between the pieces.`
 - `The exported model has no bumps under a die: nothing to split.` - the bumps must be inside the underfill outline
   of their die.
 - `No bump at x ..., y ... µm.` - a signal bump of an earlier split is no longer in the model. Click again.
@@ -88,6 +98,8 @@ The split stops with one of these messages, and writes nothing:
 - `Port N goes from one chip to another (...)` - after the split, the chips are in different models. Draw the port
   on the metal of one chip.
 - `The signal bump at x ..., y ... µm has no <metal> of <chip> in its middle: a port needs metal on both sides.`
+- `The stackup of the exported model has no bumps of <die>.` - the exported model is older than the assembly's
+  bumps. Save the layout and export it again.
 - `The exported model has no ports: add the probe ports in KLayout and export again.`
 - `<layout>_em_portmap.json does not fit <layout>_em.simcfg (ports ... and ...): export the assembly for EM again` -
   the port map is of another export.

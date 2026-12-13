@@ -52,10 +52,13 @@ result.
 
 ## Before you start
 
-- Install the window: `pip install -e ".[gui]"` in the repository folder. This brings setupEM and gds2palace.
+- Install the window: `pip install -e ".[gui]"` in the repository folder. This brings setupEM (0.24.0 or newer)
+  and gds2palace (0.16.0 or newer).
 - For steps 1, 4 and 7: [KLayout](https://www.klayout.de) with the plug-in
-  [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), and
+  [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export), 0.9.0 or newer, and
   [IHP's PDK](https://github.com/IHP-GmbH/IHP-Open-PDK) in KLayout.
+- For step 7: [snp2le](https://pypi.org/project/snp2le/), which Create Circuit uses for the equivalent circuit,
+  in the Python that the plug-in runs it with.
 - For step 6: [Palace](https://github.com/awslabs/palace), the EM solver, on Linux (setupEM starts it there).
 - For step 8: [ngspice](https://ngspice.sourceforge.io), with IHP's PDK set up for it: `PDK_ROOT` and `PDK` set,
   as the PDK describes it.
@@ -94,14 +97,14 @@ port in the die's export is left out by the composer, with a note when you save.
 Start `chiplet_xml_composer_gui`, choose **File > Open**, and open
 [`t582_assembly/outputs/t582_assembly.chiplet`](t582_assembly/outputs/t582_assembly.chiplet).
 
-1. At the top, choose **Simulation: EM**.
+1. Under **Simulation**, at the top of the right column, choose **EM**.
 2. Follow the bottom line and choose the stackups: for the interposer
    [`interposer_IntM4TM2.xml`](../../test_data/interposer_IntM4TM2.xml), for the die
    [`SG13G2_die.xml`](../../test_data/SG13G2_die.xml), both in the folder `test_data`.
 3. On U1's page, in the **Devices** row: **Choose > From an EM export...**, and pick the die's port map from step 1,
    `T582_die_rsil_em_portmap.json`.
 
-<img src="images/2_die_page.png" alt="The window with Simulation: EM chosen at the top and U1 selected: flip chip on copper pillars cupillar_opt1, its stackup SG13G2_die.xml, and in the Devices row the EM export T582_die_rsil_em with 1 device, 2 ports" width="750">
+<img src="images/2_die_page.png" alt="The window with Simulation EM chosen at the top of the right column and U1 selected: flip chip on copper pillars cupillar_opt1, its stackup SG13G2_die.xml, and in the Devices row the EM export T582_die_rsil_em with 1 device, 2 ports" width="750">
 
 The Devices row says what the die brings along: 1 device, 2 ports.
 
@@ -115,9 +118,11 @@ the third at the right end, with the die in the middle. That is the part of the 
 The note at the bottom is right, as in example 05: the die reaches over the interposer strip by 15 µm on both
 sides. The test case is drawn like this.
 
-Choose **File > Save layout and stackup**. The composer writes the assembly's layout and stackup:
-[`t582_assembly.gds`](finished/t582_assembly.gds) and [`t582_assembly.xml`](finished/t582_assembly.xml). U1 comes
-from its EM export: without the resistor, with the REF patch and the two device ports.
+Choose **File > Save layout and stackup**. Leave **Simplify the shapes** ticked. The window proposes
+`t582_assembly_layout.gds`; we saved it as `t582_assembly.gds`, and the file names below follow from that. The
+composer writes the assembly's layout and stackup: [`t582_assembly.gds`](finished/t582_assembly.gds) and
+[`t582_assembly.xml`](finished/t582_assembly.xml). U1 comes from its EM export: without the resistor, with the REF
+patch and the two device ports.
 
 <img src="images/3_saved.png" alt="After saving: next, add the ports in KLayout; U1: 1 device replaced by 2 ports; after the simulation, Create Circuit in KLayout puts the PDK models of the devices back between their ports" width="460">
 
@@ -125,6 +130,9 @@ from its EM export: without the resistor, with the REF patch and the two device 
 
 Click **Open in KLayout**. The probe ports are drawn once, on the whole assembly: the split in step 5 takes them
 along into the model where they belong.
+
+If you start here with [`finished/t582_assembly.gds`](finished/t582_assembly.gds): it already has the four probe
+ports. Look at them, or delete them and draw them again; don't add a second set.
 
 At each end of the line, a GSG probe touches three pads: ground, signal, ground. In the model, that is two ports
 per end, one in each gap between the signal pad and a ground pad:
@@ -182,8 +190,9 @@ Click **Open in setupEM**. setupEM shows the two pieces on its **Create Model** 
 
 <img src="images/6_setupem.png" alt="setupEM's Create Model tab with the pieces of t582_assembly_split: interposer, the interposer with the bumps up to the cut, and U1, the die with its bumps from the cut up" width="750">
 
-Their frequencies, mesh and solver settings are the same for both: here **0** to 110 GHz in steps of 1 GHz, mesh
-5 µm, order 2.
+Their frequencies, mesh and solver settings are the same for both. Set them on the **Create Model** tab before you
+start: **0** to 110 GHz in steps of 1 GHz, mesh 5 µm, order 2, and a margin of 50 µm with 50 µm of air around the
+model (instead of the defaults). The unknowns and times below are for these settings.
 
 > **Warning: start the sweep at 0 GHz.** Create Circuit (step 7) needs the EM result at DC. With a start at 0 GHz,
 > gds2palace adds two low frequencies (10 and 20 MHz) and takes the DC point from them. With a start at 1 GHz,
@@ -195,12 +204,14 @@ Press **Start Simulation**. setupEM runs the interposer and the die one after an
 6-port: the four probe ports and the resistor's two. **Join Pieces** joins the pieces' results again, without a
 run.
 
-On a 16-core Linux machine, Palace took:
+On a 16-core Linux machine, Palace took the following. (We ran the model scripts that setupEM writes for the
+pieces on that machine through gds2palace_mcp, then joined the results with **Join Pieces**; Start Simulation does
+the same in one go.)
 
-| Piece | Unknowns | Memory | Time |
+| Piece | Unknowns | Peak memory (as in Palace's log) | Time |
 |---|---|---|---|
-| `U1` | 536,000 | 5.3 GB | 56 s |
-| `interposer` | 914,000 | 8.1 GB | 2 min 7 s |
+| `U1` | 536,000 | 4.8 G | 56 s |
+| `interposer` | 914,000 | 7.7 G | 2 min 7 s |
 
 ## Where we are now
 
@@ -278,12 +289,15 @@ From probe to probe:
 
 | | |
 |---|---|
+| series resistance at DC | 10.4 Ω |
 | series resistance at 1 GHz | 11.4 Ω |
 | S21 at 10 GHz | −1.38 dB |
 | S21 at 100 GHz | −2.64 dB |
 
-The resistor is 8.1 Ω of the 11.4 Ω. The rest is the wiring around it: Metal1, the via stacks,
-the bumps and the lines on die and interposer.
+At DC, the resistor is 8.1 Ω of the 10.4 Ω. The other 2.3 Ω are the wiring around it: Metal1, the via stacks, the
+bumps and the lines on die and interposer. Above DC, the series resistance rises steeply up to about 3 GHz
+(12.9 Ω there) and then stays near 13 Ω. The rise comes from the wiring: the EM result with an ideal 8.1 Ω
+resistor between ports 5 and 6 shows the same rise.
 
 ## Check: the whole assembly in one model
 
@@ -304,9 +318,10 @@ the whole assembly's result. This is not part of the normal way: it is in a fold
 
 The split and joined model gives the same answer as the whole assembly, both as EM results and with the resistor
 put back: S21 within 0.09 dB up to 110 GHz. S11 is below −10 dB everywhere; its dip near 100 GHz moves a little.
-The series resistance at 1 GHz is 11.4 Ω split and 11.9 Ω whole.
+The series resistance at DC is 10.42 Ω split and 10.45 Ω whole. At 1 GHz, where it still rises steeply with
+frequency, it is 11.4 Ω split and 12.0 Ω whole.
 
-The whole assembly had 1,233,000 unknowns, 11 GB and 4 min 7 s. Here, the split isn't faster: the
+The whole assembly had 1,233,000 unknowns, 10.6 G of peak memory and 4 min 7 s. Here, the split isn't faster: the
 two pieces together took 3 min 3 s. Its gain is that each chip is a model of its own, and that a change in the die
 only needs the die again.
 
@@ -337,12 +352,14 @@ always needs step 1 because an EM solver can't simulate them.
 | Step 4, in KLayout | [`finished/t582_assembly.gds`](finished/t582_assembly.gds), [`.xml`](finished/t582_assembly.xml) and [`.lyp`](finished/t582_assembly.lyp) |
 | Step 5, in the composer | the exported model [`finished/t582_assembly_em.simcfg`](finished/t582_assembly_em.simcfg), with the probe ports |
 | Step 6, in setupEM | [`finished/t582_assembly_split.simcfg`](finished/t582_assembly_split.simcfg) |
-| Step 6, without the window | the model scripts in [`finished/t582_assembly_split_pieces/`](finished/t582_assembly_split_pieces/) |
+| Step 6, without the window | the model scripts in [`finished/t582_assembly_split_pieces/`](finished/t582_assembly_split_pieces/), run in that folder |
 | Step 7, in KLayout | [`finished/t582_assembly_split_portmap.json`](finished/t582_assembly_split_portmap.json), after the simulation |
 | The check | [`finished/whole_assembly_check/whole_assembly.simcfg`](finished/whole_assembly_check/whole_assembly.simcfg) |
 
-The Palace models and results are not in the repository, and so neither are the circuits of step 7, which are
-written next to the results. To make everything else in this folder:
+The Palace models and results are not in the repository (`palace_model` folders are ignored by git), and so
+neither are the circuits of step 7, which are written next to the results. If you work through the steps in this
+folder, your own files (such as `t582_assembly_layout.gds`) show up as new files in git: work in a copy of the
+folder, or delete them afterwards. To make everything else in this folder:
 
 ```bash
 python tools/make_example_06.py

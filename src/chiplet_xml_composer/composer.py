@@ -1536,10 +1536,19 @@ def _parse_kv (arg, what):
   return key, value
 
 
-def _kv_action (what):
+def _kv_action (what, integer=False):
+  """A repeatable KEY=VALUE option -> {key: value}; integer: the value must be a whole number"""
   class _Action (argparse.Action):
     def __call__ (self, parser, namespace, values, option_string=None):
-      key, value = _parse_kv(values, what)
+      try:
+        key, value = _parse_kv(values, what)
+      except argparse.ArgumentTypeError as e:
+        raise argparse.ArgumentError(self, str(e))
+      if integer:
+        try:
+          value = int(value)
+        except ValueError:
+          raise argparse.ArgumentError(self, f'"{values}": the GDS layer must be a whole number')
       getattr(namespace, self.dest)[key] = value
   return _Action
 
@@ -1547,7 +1556,10 @@ def _kv_action (what):
 class _VariableAction (argparse.Action):
   """--variable COMPONENT_ID:NAME=VALUE, repeatable -> {component_id: {name: value}}."""
   def __call__ (self, parser, namespace, values, option_string=None):
-    target, value = _parse_kv(values, "COMPONENT_ID:NAME=VALUE")
+    try:
+      target, value = _parse_kv(values, "COMPONENT_ID:NAME=VALUE")
+    except argparse.ArgumentTypeError as e:
+      raise argparse.ArgumentError(self, str(e))
     if ":" not in target:
       raise argparse.ArgumentError(self, f'expected COMPONENT_ID:NAME=VALUE, got "{values}"')
     component_id, name = target.split(":", 1)
@@ -1573,11 +1585,11 @@ def main (argv=None):
                        help="component id -> Dielectric name in the interposer stackup it "
                             "attaches to, repeatable")
   parser.add_argument("--boundary-layer", metavar="COMPONENT_ID=GDSLAYER",
-                       action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="boundary_layer_map",
+                       action=_kv_action("COMPONENT_ID=GDSLAYER", integer=True), default={}, dest="boundary_layer_map",
                        help="component id -> GDS layer number for its bridging Dielectric's "
                             "Boundary=, repeatable")
   parser.add_argument("--outline-layer", metavar="COMPONENT_ID=GDSLAYER",
-                       action=_kv_action("COMPONENT_ID=GDSLAYER"), default={}, dest="outline_layers",
+                       action=_kv_action("COMPONENT_ID=GDSLAYER", integer=True), default={}, dest="outline_layers",
                        help="component id -> GDS layer number of the chip outline in that part's own "
                             "layout, used as Boundary= of every Dielectric of the part that has none, "
                             "repeatable")
@@ -1616,8 +1628,8 @@ def main (argv=None):
 
   compose_warnings = []
   try:
-    boundary_layer_map = {k: int(v) for k, v in args.boundary_layer_map.items()}
-    outline_layers = {k: int(v) for k, v in args.outline_layers.items()}
+    boundary_layer_map = dict(args.boundary_layer_map)
+    outline_layers = dict(args.outline_layers)
     tree = compose(
         chiplet_path=args.chiplet_file,
         stackup_map=args.stackup_map,
@@ -1635,7 +1647,11 @@ def main (argv=None):
     return 1
 
   ET.indent(tree, space="  ")
-  tree.write(args.output, encoding="UTF-8", xml_declaration=True)
+  try:
+    tree.write(args.output, encoding="UTF-8", xml_declaration=True)
+  except OSError as e:
+    print(f"ERROR: {args.output} cannot be written: {e.strerror or e}")
+    return 1
   print("wrote", args.output)
 
   # verify the result the same way the Stackup Editor's own checks would

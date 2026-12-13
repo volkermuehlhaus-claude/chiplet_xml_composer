@@ -72,7 +72,7 @@ chiplet_xml_composer \
 ```
 
 Version 0.6.0: EM models of an assembly split at the bumps, with the dies' PDK devices as ports, put back in the
-circuit. The installation needs Python and takes care of `gds2palace` (0.16.0 or newer) and IHP's
+circuit ([all changes](doc/CHANGES.md)). The installation needs Python and takes care of `gds2palace` (0.16.0 or newer) and IHP's
 `.chiplet` reader. The window also needs [setupEM](https://github.com/VolkerMuehlhaus/setupEM); without it,
 `pip install -e .` is enough.
 
@@ -118,6 +118,7 @@ circuit. The installation needs Python and takes care of `gds2palace` (0.16.0 or
 
 ## Documentation
 
+- **[Questions from designers](FAQ.md):** short answers, from the first file to the result.
 - **[The window](doc/GUI.md):** the easy way.
 - **[User guide](doc/USAGE.md):** how it works, how to prepare the layout, and the command line.
 - [Reference](doc/REFERENCE.md): all options, error messages, Python API.
