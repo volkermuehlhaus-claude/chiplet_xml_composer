@@ -163,8 +163,6 @@ The combined stackup is used like any other. In setupEM, on the **Input Files** 
 
 Each die gets exactly the size of its outline in the layout. The setting **Dielectric stackup: oversize
 by** does not change that. For space around the model, use **Air layer thickness around stackup**.
-This needs gds2palace 0.15.0 or newer: older versions add the oversize around every die, so that the dies
-become too large.
 
 Set up ports and mesh as usual. The port target layers are the new names, for example
 `TopMetal2_2` for the top metal of the first die.
@@ -276,7 +274,7 @@ in the assembly and merges their heat sources, names and powers into one setupTh
 | `has no --boundary-layer mapping` | Add `--boundary-layer die1=900`, or another GDS layer that no stackup uses. |
 | `Material "X" ... has no entry` | Add this material to the bump materials file. |
 | `dimensions.thickness ... but its stackup ... is ... thick` (warning) | The `.chiplet` file and your stackup disagree. Find out which one is right. |
-| `Dielectrics ... overlap` from gds2palace | Usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. With gds2palace 0.14.0 or older, it can also be the oversize or a die in the stackup that is not in the layout: update gds2palace. |
+| `Dielectrics ... overlap` from gds2palace | Usually a missing outline in the layout, see [Prepare the layout](#4-prepare-the-layout). Without it, the underfill covers everything. |
 | A metal is missing in the model | Its GDS layer in the layout is not the one in `combined.xml`. |
 | A die fills the whole model | Its stackup names no outline layer. Add `--outline-layer die1=39` with the layer of its outline. |
 | Bumps are missing in the model | Add datatype 35, see [Simulate](#5-simulate). Or they are not inside the underfill outline of their die. |
