@@ -271,7 +271,7 @@ in the assembly and merges their heat sources, names and powers into one setupTh
 
 | What you see | What to do |
 |---|---|
-| `uses technology "X", which has no --stackup mapping` | Add `--stackup X=file.xml`. |
+| `uses technology "X", which has no --stackup mapping` | Add `--stackup X=file.xml`. The message names the stackup files of gds2palace for it, if there are any. |
 | `has no --attach mapping` | Add `--attach die1=...` with a dielectric of the interposer. |
 | `has no --boundary-layer mapping` | Add `--boundary-layer die1=900`, or another GDS layer that no stackup uses. |
 | `Material "X" ... has no entry` | Add this material to the bump materials file. |

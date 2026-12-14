@@ -89,6 +89,8 @@ class Problem:
   error: bool = True               # False: a hint, the stackup can be saved anyway
 
   def fix_label (self):
+    if self.fix == "use_stackup":
+      return f"Use {os.path.basename(self.value)}"
     return {"stackup": "Choose stackup...", "add_die": "Add die", "bump_file": "Load bump file...",
             "bump": "Choose bump",
             "material": "Enter value...", "thickness": f"Use {self.value} µm", "bump_heights": "Use the file's heights",
@@ -131,10 +133,13 @@ class Variable:
 
 def shipped_stackups ():
   """Paths of the stackups that come with gds2palace."""
-  folder = utilities.get_stackup_dir()
-  if folder is None:
-    return []
-  return [os.path.join(folder, name) for name in sorted(os.listdir(folder)) if name.endswith(".xml")]
+  return composer.bundled_stackups()
+
+
+def _names (paths):
+  """A, B and C: the file names"""
+  names = [os.path.basename(p) for p in paths]
+  return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
 @contextlib.contextmanager
@@ -606,6 +611,18 @@ class Assembly:
       else:
         self.bump_heights[name] = heights
 
+  @staticmethod
+  def _stackup_wanted (text, part):
+    """The problem of a part without a stackup, with the stackups of gds2palace for its technology: one of them is
+       offered as the fix (use_stackup), several are the value of the "stackup" fix (the GUI's menu has them on
+       top). Never chosen without the user: the file's name says nothing about its thickness or model."""
+    found = composer.stackups_for(part.technology)
+    if found:
+      text += f" gds2palace has {_names(found)}."
+    if len(found) == 1:
+      return Problem(text, part.id, "use_stackup", found[0])
+    return Problem(text, part.id, "stackup", found or None)
+
   def check (self):
     """Problems that show without building the stackup."""
     found = []
@@ -622,11 +639,11 @@ class Assembly:
         if part.technology not in asked:
           asked.add(part.technology)
           users = [p.id for p in self.parts if p.technology == part.technology and not p.stackup]
-          found.append(Problem(f"The technology {part.technology} needs a stackup file (for {', '.join(users)}).",
-                               part.id, "stackup"))
+          found.append(self._stackup_wanted(
+              f"The technology {part.technology} needs a stackup file (for {', '.join(users)}).", part))
       else:
         name = "The interposer" if part.kind == "interposer" else part.id
-        found.append(Problem(f"{name} needs a stackup file.", part.id, "stackup"))
+        found.append(self._stackup_wanted(f"{name} needs a stackup file.", part))
 
     bumps, materials = self.bumps(), self.materials()
     missing = {}

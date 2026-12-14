@@ -144,7 +144,15 @@ class SceneView (QWidget):
       painter.setFont(font)
       painter.setPen(QColor(s.fill))
       width = QFontMetricsF(font).horizontalAdvance(s.text)
-      painter.drawText(QPointF(s.x - {"start": 0, "middle": width / 2, "end": width}[s.anchor], s.y), s.text)
+      after = QFont(font)
+      after.setBold(False)
+      more = QFontMetricsF(after).horizontalAdvance(s.after) if s.after else 0
+      x = s.x - {"start": 0, "middle": (width + more) / 2, "end": width + more}[s.anchor]
+      painter.drawText(QPointF(x, s.y), s.text)
+      if s.after:
+        painter.setFont(after)
+        painter.setPen(QColor(sketch.GREY))
+        painter.drawText(QPointF(x + width, s.y), s.after)
 
   # -------------------- mouse ---------------------------
 

@@ -56,6 +56,14 @@ the window lists what was done, e.g. `U1: 1 device replaced by 2 ports`, and
   stackup file's name has it (`SG13G2_FEM_200um.xml`), if no other stackup file has that name already; else the file's name.
   The names are those of chiplet-studio and the KiCad plug-in.
 
+**Stackups for a technology.** The `.chiplet` file names a part's technology, not its gds2palace stackup file. A
+part's page shows the technology (**Technology**). A stackup file is taken as one for it when the technology is one
+of the words of its name, case ignored (`sg13g2`: `SG13G2_FEM_200um.xml`, not `SG13CMOS5L_200um.xml`). **Choose**
+lists these files first, under "For sg13g2:", from the stackups of gds2palace and the recently used ones. The line at
+the bottom names gds2palace's files for the technology; with exactly one, its button chooses it (**Use
+IntM4TM2_FEM_250um.xml**), with several, it opens the menu. Nothing is chosen without a click. Python:
+`composer.stackups_for(technology, paths=None)`, default the stackups of gds2palace.
+
 If the file's `connection_stacks` has other heights for a bump type than the window, the window gives a hint:
 `The .chiplet file has other heights for the bumps <type> (...) than the window (...). The model uses the window's, and
 a .chiplet file saved here gets them.` **Use the file's heights** takes the file's. With other layers than the bump
@@ -153,7 +161,9 @@ An error stops the tool, and no file is written. The message starts with `ERROR:
 missing:
 
 - `"Component "X" uses technology "Y", which has no --stackup mapping"` - add
-  `--stackup Y=path/to/stackup.xml`.
+  `--stackup Y=path/to/stackup.xml`. If gds2palace has stackup files whose name has the technology, the message
+  ends with their paths: `. gds2palace has: .../SG13G2_FEM_200um.xml, ...`. Choose the right one: the name says
+  nothing about the chip's thickness.
 - `"Component "X" has no --attach mapping"` - add `--attach X=<dielectric-name>`. Name a real
   `<Dielectric Name="...">` in the interposer's own stackup XML.
 - `"At least one component declares connection:, but no --interconnect-methods was given"` -

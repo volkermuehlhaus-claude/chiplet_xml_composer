@@ -102,7 +102,7 @@ class PartPanel (QWidget):
     """Show a part, or update what is shown. The widgets are only made anew if other ones are
        needed, so that the one in use keeps the focus."""
     attach = assembly.attach_choices()
-    key = (part.id, part.stackup, part.bump, bool(part.flipped), tuple(assembly.bumps()),
+    key = (part.id, part.technology, part.stackup, part.bump, bool(part.flipped), tuple(assembly.bumps()),
            tuple(assembly.materials_of(part)), tuple(attach),
            assembly.foreign, part.thermal_export, part.em_export, assembly.simulation)
     if key != self._key:
@@ -127,6 +127,17 @@ class PartPanel (QWidget):
     form.setLabelAlignment(Qt.AlignLeft)
     form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
     self.box.addLayout(form)
+
+    # technology: from the .chiplet file, or from the stackup file's name
+    self.technology = None
+    if part.technology:
+      self.technology = QLabel(f"{part.technology}  (from the .chiplet file)" if assembly.foreign
+                               else part.technology)
+      self.technology.setToolTip(
+          "The technology of this part in the .chiplet file. All parts of one technology get the same stackup.\n"
+          "The Choose menu lists the stackups whose file name has it first." if assembly.foreign else
+          "The technology name of this part in a .chiplet file that you save here, taken from its stackup.")
+      form.addRow("Technology", self.technology)
 
     # stackup
     row = QHBoxLayout()
@@ -719,7 +730,7 @@ class ProblemBar (QFrame):
     else:
       problem = self.problems[self.index]
       text = problem.text
-      if problem.fix in ("stackup", "add_die"):       # nothing is wrong, just not finished
+      if problem.fix in ("stackup", "use_stackup", "add_die"):       # nothing is wrong, just not finished
         background, line, text = "#e8f1fb", "#1f5fae", "Next:  " + text
       elif problem.error:
         background, line, text = "#fdecea", "#c62828", "⚠  " + text

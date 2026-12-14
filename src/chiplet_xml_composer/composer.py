@@ -65,12 +65,13 @@ import ast
 import copy
 import json
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
 import chiplet_format_io as cfio
-from gds2palace import stackup_reader
+from gds2palace import stackup_reader, utilities
 
 from ._version import __version__
 
@@ -406,6 +407,37 @@ def _pick_die_components (chiplet_data):
         "interposer" components are out of scope for v1
   """
   return [c for c in _components(chiplet_data) if c.get("type") in ("die", "die_array")]
+
+
+# -------------------- stackup files of a technology ---------------------------
+
+def bundled_stackups ():
+  """Paths of the stackup files that come with gds2palace."""
+  folder = utilities.get_stackup_dir()
+  if folder is None:
+    return []
+  return [os.path.join(folder, name) for name in sorted(os.listdir(folder)) if name.endswith(".xml")]
+
+
+def name_words (path):
+  """The words of a file's name, lower case: SG13G2_FEM_200um.xml -> ["sg13g2", "fem", "200um"]"""
+  base = re.sub(r"[^a-z0-9_]+", "_", os.path.splitext(os.path.basename(path))[0].lower()).strip("_")
+  return [word for word in base.split("_") if word]
+
+
+def stackups_for (technology, paths=None):
+  """The stackup files whose name has the technology as one of its words: for sg13g2 SG13G2_FEM_200um.xml, not
+     SG13CMOS5L_200um.xml. Only a suggestion: the name says nothing about the thickness or the model.
+  Args:
+      technology (string): a technology id of the .chiplet file
+      paths (list): the files to look at, default bundled_stackups()
+  Returns:
+      list: the paths, in the order given
+  """
+  if not technology:
+    return []
+  word = str(technology).lower()
+  return [path for path in (bundled_stackups() if paths is None else paths) if word in name_words(path)]
 
 
 # -------------------- name/GDS-layer collision avoidance ---------------------------
@@ -1134,9 +1166,11 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
     tech = component.get("technology")
     path = stackup_map.get(tech)
     if path is None:
+      candidates = stackups_for(tech)
+      hint = f'. gds2palace has: {", ".join(candidates)}' if candidates else ""
       raise ComposeError(
           f'Component "{component.get("id")}" uses technology "{tech}", which has no '
-          f'--stackup mapping (known: {sorted(stackup_map.keys())})')
+          f'--stackup mapping (known: {sorted(stackup_map.keys())}){hint}')
     return path
 
   base_path = stackup_path_for(interposer_component)

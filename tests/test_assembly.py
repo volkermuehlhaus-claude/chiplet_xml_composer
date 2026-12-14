@@ -446,13 +446,36 @@ def test_saved_file_works_on_the_command_line(tmp_path):
     assert read(gui) == read(out)
 
 
-def test_file_from_kicad(tmp_path):
+# stackup files as gds2palace 0.16.0 ships them: the tests don't depend on the installed version
+GDS2PALACE_STACKUPS = [os.path.join("gds2palace", name) for name in (
+    "IntM4TM2_FEM_250um.xml", "SG13CMOS5L_200um.xml", "SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml")]
+
+
+def test_stackups_for_a_technology(monkeypatch):
+    assert composer.name_words("x/SG13G2_FEM_200um.xml") == ["sg13g2", "fem", "200um"]
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: GDS2PALACE_STACKUPS)
+    names = lambda technology: [os.path.basename(p) for p in composer.stackups_for(technology)]
+    assert names("sg13g2") == ["SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml"]    # not SG13CMOS5L
+    assert names("IntM4TM2") == ["IntM4TM2_FEM_250um.xml"]
+    assert names("sg13") == names("") == names(None) == names("sky130") == []
+    assert composer.stackups_for("sg13g2", [DIE, INTERPOSER]) == [DIE]    # SG13G2_die.xml
+
+
+def test_file_from_kicad(tmp_path, monkeypatch):
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: GDS2PALACE_STACKUPS)
     path = kicad(tmp_path)
     before = read(path)
     a = Assembly()
     a.open(path)
     assert a.foreign and not a.changed() and [p.id for p in a.parts] == ["ip", "U2", "U1"]
-    assert fixes(a) == ["stackup", "stackup"]           # one per technology
+    problems = a.build().problems                       # one per technology, with gds2palace's stackups for it
+    assert [p.fix for p in problems] == ["use_stackup", "stackup"]
+    assert problems[0].value == GDS2PALACE_STACKUPS[0] and problems[0].fix_label() == "Use IntM4TM2_FEM_250um.xml"
+    assert problems[0].text.endswith("needs a stackup file (for ip). gds2palace has IntM4TM2_FEM_250um.xml.")
+    assert problems[1].value == GDS2PALACE_STACKUPS[2:] and problems[1].fix_label() == "Choose stackup..."
+    assert problems[1].text.endswith("gds2palace has SG13G2_FEM_200um.xml and SG13G2_FEM_200um_passi3D.xml.")
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: [])
+    assert fixes(a) == ["stackup", "stackup"] and a.build().problems[0].value is None
     a.set_stackup(a.interposer, INTERPOSER)
     a.set_stackup(a.dies[0], DIE)
     assert a.dies[1].stackup == a.dies[0].stackup       # the same technology
@@ -685,3 +708,14 @@ def test_connection_chain():
     assert names(sketch.connection_chain(read_stack(DIE, flipped=True), "bottom")) == \
         ["TopMetal2", "TopVia2", "TopMetal1", "TopVia1", "Metal5"]         # not the MIM and its via
     assert names(sketch.connection_chain(read_stack(INTERPOSER), "top", 2)) == ["TopMetal2", "TopVia2", "TopMetal1"]
+
+
+def test_titles_name_the_technology(tmp_path):
+    """The picture shows each part's technology after its name, not bold; a part without one has nothing after it"""
+    a = Assembly()
+    a.open(kicad(tmp_path))
+    titles = {s.text: s.after for s in sketch.assembly_scene(a).shapes if s.kind == "text" and s.bold}
+    assert titles == {"ip": "  intm4tm2", "U2": "  sg13g2", "U1": "  sg13g2"}
+    svg = sketch.assembly_scene(a).to_svg()
+    assert '>U1<tspan font-weight="normal" fill="' in svg and ">  sg13g2</tspan></text>" in svg
+    assert {s.text: s.after for s in sketch.assembly_scene(Assembly()).shapes if s.bold} == {"interposer": ""}
