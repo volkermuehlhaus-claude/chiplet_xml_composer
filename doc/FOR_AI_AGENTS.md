@@ -43,8 +43,10 @@ with its headless interface (`em_cli.py`) and the way on from an export to Palac
 These are design decisions or data. Ask, don't guess:
 
 - **The stackup file of each technology** in the `.chiplet` file. Not the `.chiplet` file's own
-  `technologies.<id>.stackup` field: that is another format, which this tool never reads. For SG13G2, the gds2palace
-  stackups are candidates (the MCP's `list_stackups`); ask which one, and which thickness the die has.
+  `technologies.<id>.stackup` field: that is another format, which this tool never reads. The gds2palace stackups
+  whose file name has the technology are candidates: `composer.stackups_for(technology)` lists them, as the window's
+  **Choose** menu and the command line's error do (or the MCP's `list_stackups`). Ask which one, and which thickness
+  the die has, even when there is only one.
 - **Where each die sits** (`--attach`, a dielectric of the interposer), for a `.chiplet` file without KiCad
   positions. The window takes the topmost one.
 - **EM or thermal.** It decides what each die brings from its own export: device ports, or heat sources.
