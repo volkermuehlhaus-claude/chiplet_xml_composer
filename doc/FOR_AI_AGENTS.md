@@ -30,9 +30,9 @@ It does not place ports, run a solver, or handle dies on dies, several interpose
 | Stackup and layout of the assembly | chiplet_xml_composer | `<name>.gds`, `<name>.xml`, `<name>.lyp`; thermal also `<name>.tsimcfg` |
 | Ports, EM export | klayout_em_export on the assembly's layout | `<name>_em.gds`, `<name>_em.simcfg`, `<name>_em_portmap.json` |
 | Split at the bumps (optional) | chiplet_xml_composer | `<name>_split.simcfg`, `<name>_split_pieces/`, `<name>_split_portmap.json` |
-| Palace runs; join of the pieces | setupEM (0.25.0 or newer for a split) | `.sNp` of the assembly |
+| Palace runs; join of the pieces | setupEM (0.25.0 or newer for a split); a whole model also through setupEM's script writer and the gds2palace MCP server | `.sNp` of the assembly |
 | Back to the circuit | klayout_em_export's Create Circuit / `tools/spice_wrapper.py` | `.cir` with the dies' PDK devices |
-| Thermal run | setupThermal with Elmer | device temperatures |
+| Thermal run | setupThermal, or setupEM's script writer, with Elmer | device temperatures |
 
 The KLayout plug-in has its own notes for agents:
 [klayout_em_export's FOR_AI_AGENTS.md](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md),
@@ -113,8 +113,10 @@ print(done.path, done.pieces, done.ports, done.notes)
   `_portmap.json` is the die's `em_export`. The composer refuses an export that doesn't fit the die's layout as it
   is now.
 - One model of the whole assembly: `<name>_em.simcfg`. Split at the bumps: `<name>_split.simcfg`. Both open in
-  setupEM (`setupEM -simcfg <file>`). A split always goes to setupEM, which runs the pieces and joins them; the whole
-  model can also go through the gds2palace MCP server like any export.
+  setupEM (`setupEM -simcfg <file>`). A split always goes to setupEM, which runs the pieces and joins them. For the
+  whole model you can also write the script yourself, with setupEM's script writer (`em_script_text`, as in
+  [On to Palace](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md#on-to-palace)
+  of the plug-in's notes), and go on with the gds2palace MCP server. Don't map the `.simcfg` to a script by hand.
 - For Create Circuit, the sweep starts at 0 Hz. Then `spice_wrapper.py` on `<name>_split_portmap.json` (split) or
   `<name>_em_portmap.json` (whole) puts the dies' PDK devices back.
 
@@ -125,9 +127,17 @@ print(done.path, done.pieces, done.ports, done.notes)
 2. `a.simulation = "thermal"`, bump materials with thermal conductivities (`a.load_material_file(path)`), then
    `layout.save_layout(a, result, path, area, thermal=True)`. It also writes `<name>.tsimcfg` and
    `<name>_thermalmap.json`; the dies' heat sources keep their names, with the die in front (`U1.Q1`).
-3. `setupThermal -simcfg <name>.tsimcfg`: the designer chooses where the heat leaves the assembly and checks the
-   powers. [Example 05](../examples/05_thermal/) goes through it; [`tools/make_example_05.py`](../tools/make_example_05.py)
-   is its script, and also writes the gds2palace thermal model script without setupThermal.
+3. The powers: put them into the die's `.tsimcfg` before step 2 (they carry over), or afterwards into the assembly's,
+   with the die in front of the names:
+   `python -m gds2palace.util_thermal_map <name>_thermalmap.json powers.csv <name>.tsimcfg --part U1`. The command
+   reports heat sources without a power and names that match nothing.
+4. The heat sink: the `.tsimcfg` has a placeholder (constant temperature on the outline layer, no target layer). Ask
+   the designer where the heat leaves the assembly.
+5. `setupThermal -simcfg <name>.tsimcfg`, where the designer sets both and checks them. Or you write the model script
+   with setupEM's script writer (`thermal_script_text`, as in
+   [Thermal](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md#thermal) of the plug-in's notes).
+   [Example 05](../examples/05_thermal/) goes through it; [`tools/make_example_05.py`](../tools/make_example_05.py)
+   is its script, with the powers, the heat sink and the model script without setupThermal.
 
 A thermal layout is not for EM: save the layout again with `a.simulation = "em"`.
 
