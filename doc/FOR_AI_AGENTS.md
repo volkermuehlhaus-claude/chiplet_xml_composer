@@ -30,9 +30,9 @@ It does not place ports, run a solver, or handle dies on dies, several interpose
 | Stackup and layout of the assembly | chiplet_xml_composer | `<name>.gds`, `<name>.xml`, `<name>.lyp`; thermal also `<name>.tsimcfg` |
 | Ports, EM export | klayout_em_export on the assembly's layout | `<name>_em.gds`, `<name>_em.simcfg`, `<name>_em_portmap.json` |
 | Split at the bumps (optional) | chiplet_xml_composer | `<name>_split.simcfg`, `<name>_split_pieces/`, `<name>_split_portmap.json` |
-| Palace runs; join of the pieces | setupEM (0.25.0 or newer for a split); a whole model also through setupEM's script writer and the gds2palace MCP server | `.sNp` of the assembly |
+| Palace runs; join of the pieces | setupEM (0.25.0 or newer for a split); a whole model also through setupEM's script writer (0.26.0 or newer) and the gds2palace MCP server | `.sNp` of the assembly |
 | Back to the circuit | klayout_em_export's Create Circuit / `tools/spice_wrapper.py` | `.cir` with the dies' PDK devices |
-| Thermal run | setupThermal, or setupEM's script writer, with Elmer | device temperatures |
+| Thermal run | setupThermal, or setupEM's script writer (0.26.0 or newer), with Elmer | device temperatures |
 
 The KLayout plug-in has its own notes for agents:
 [klayout_em_export's FOR_AI_AGENTS.md](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md),
@@ -107,7 +107,7 @@ print(done.path, done.pieces, done.ports, done.notes)
 - `save_layout()` writes the layout, its stackup (`<name>.xml`, only the dies in the area) and KLayout's layer
   names (`<name>.lyp`). Its report's `notes` are findings for the designer.
 - In the saved layout, the area is already the EM region. The ports go on this layout (overwrite it, it is the one
-  to draw in). Give `stackup` on every `em_cli` call: klayout_em_export 0.9.0 forgets it after some commands. The ports' layer names are those of the combined stackup, e.g. `TopMetal2_2` for a die's top metal.
+  to draw in). Give `stackup` on every `em_cli` call: klayout_em_export before 0.9.1 forgets it after some commands. The ports' layer names are those of the combined stackup, e.g. `TopMetal2_2` for a die's top metal.
 - Export to `<name>_em.gds` next to the layout: `exported_model()` finds the export by that name, and only if it is
   newer than the layout's stackup.
 - A die with transistors or resistors on the path: first, on the die's own layout with the die's own stackup,
@@ -116,7 +116,7 @@ print(done.path, done.pieces, done.ports, done.notes)
   is now.
 - One model of the whole assembly: `<name>_em.simcfg`. Split at the bumps: `<name>_split.simcfg`. Both open in
   setupEM (`setupEM -simcfg <file>`). A split always goes to setupEM, which runs the pieces and joins them. For the
-  whole model you can also write the script yourself, with setupEM's script writer (`em_script_text`, as in
+  whole model you can also write the script yourself, with setupEM's script writer (0.26.0 or newer; `em_script_text`, as in
   [On to Palace](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md#on-to-palace)
   of the plug-in's notes), and go on with the gds2palace MCP server. Don't map the `.simcfg` to a script by hand.
 - For Create Circuit, the sweep starts at 0 Hz. Then `spice_wrapper.py` on `<name>_split_portmap.json` (split) or
