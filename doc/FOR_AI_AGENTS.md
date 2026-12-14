@@ -1,7 +1,162 @@
 # Notes for AI agents
 
-For building a correct `chiplet_xml_composer` command from a `.chiplet` file, or tracing an
-unexpected result. Designers: see the [user guide](USAGE.md).
+For an AI assistant that helps a designer simulate an assembly of dies on an interposer: which tools work with
+chiplet_xml_composer, which files go between them, and how to drive the whole flow without the window. The second
+half is a reference for building a correct `chiplet_xml_composer` command from a `.chiplet` file, and for tracing an
+unexpected result. Designers: see the [user guide](USAGE.md) and [the window](GUI.md).
+
+## What the tool does
+
+chiplet_xml_composer combines the stackup files of the interposer and of each die into one stackup of the assembly:
+each die at its height, turned over if it is a flip chip, on its bumps, with its own layer names and GDS numbers.
+The result is an ordinary gds2palace stackup.
+
+- **The command line and `compose()`** make only the stackup. The layout of the assembly is the designer's (see
+  [Prepare the layout](USAGE.md#4-prepare-the-layout)).
+- **The window, or its Python API** (`Assembly`, `layout.save_layout`, `split.split_model`), also makes the layout:
+  for an assembly from KiCad (IHP's Open ADK), whose `.chiplet` file says where each die is and which GDS file it
+  has. It places and mirrors the dies, adds the outlines, writes the stackup and KLayout's layer names, splits the EM
+  model at the bumps, and merges the dies' exports of the KLayout plug-in.
+
+It does not place ports, run a solver, or handle dies on dies, several interposers or package substrates.
+
+## The tools around it
+
+| Step | Tool | What goes in, what comes out |
+| --- | --- | --- |
+| Assembly | KiCad with IHP's Open ADK, or written by hand | `.chiplet` file |
+| Stackup of each part | gds2palace (SG13G2 and others; the MCP server's `list_stackups`), the interposer's PDK | stackup `.xml` per technology |
+| A die's devices as ports (EM) or heat sources (thermal) | [klayout_em_export](https://github.com/VolkerMuehlhaus/klayout_em_export) on the die's own layout | `<die>_em_portmap.json` or `<die>_thermalmap.json`, with their layouts |
+| Stackup and layout of the assembly | chiplet_xml_composer | `<name>.gds`, `<name>.xml`, `<name>.lyp`; thermal also `<name>.tsimcfg` |
+| Ports, EM export | klayout_em_export on the assembly's layout | `<name>_em.gds`, `<name>_em.simcfg`, `<name>_em_portmap.json` |
+| Split at the bumps (optional) | chiplet_xml_composer | `<name>_split.simcfg`, `<name>_split_pieces/`, `<name>_split_portmap.json` |
+| Palace runs; join of the pieces | setupEM (0.25.0 or newer for a split); a whole model also through setupEM's script writer and the gds2palace MCP server | `.sNp` of the assembly |
+| Back to the circuit | klayout_em_export's Create Circuit / `tools/spice_wrapper.py` | `.cir` with the dies' PDK devices |
+| Thermal run | setupThermal, or setupEM's script writer, with Elmer | device temperatures |
+
+The KLayout plug-in has its own notes for agents:
+[klayout_em_export's FOR_AI_AGENTS.md](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md),
+with its headless interface (`em_cli.py`) and the way on from an export to Palace.
+
+## Ask the designer first
+
+These are design decisions or data. Ask, don't guess:
+
+- **The stackup file of each technology** in the `.chiplet` file. Not the `.chiplet` file's own
+  `technologies.<id>.stackup` field: that is another format, which this tool never reads. For SG13G2, the gds2palace
+  stackups are candidates (the MCP's `list_stackups`); ask which one, and which thickness the die has.
+- **Where each die sits** (`--attach`, a dielectric of the interposer), for a `.chiplet` file without KiCad
+  positions. The window takes the topmost one.
+- **EM or thermal.** It decides what each die brings from its own export: device ports, or heat sources.
+- **The area to simulate**, usually the path the designer wants S-parameters for, from probe pad to probe pad.
+- **The probe ports**: where they are, and for a split, that each one is on the metal of one chip.
+- **The signal bumps**, for a split at the bumps. The other bumps are ground.
+- **Material values of bumps and underfill.** Never invent one. The shipped `connection_materials.json` gives each
+  value with its `source`; check them with the designer. Thermal conductivities of bumps and underfill are not in it
+  at all: the designer gives them, with a source ([example 05](../examples/05_thermal/) shows such a file).
+
+## The ways through
+
+### Only the stackup
+
+When the designer makes the assembly's layout by hand, or the `.chiplet` file has no KiCad positions: build the
+command as described in [Building the command](#building-the-command), or call `compose()`. Then the layout: each
+die's layers shifted by its offset, the outlines, the bumps on their layer inside the underfill outline, see
+[Prepare the layout](USAGE.md#4-prepare-the-layout). In setupEM, read datatypes `0, 35` (bumps on 35).
+
+### An assembly from KiCad, for EM
+
+The window does this with buttons ([GUI.md](GUI.md#you-have-a-chiplet-file-from-kicad)). Without it, the same code
+through the Python API and the plug-in's `em_cli.py`.
+[`tools/make_example_06.py`](../tools/make_example_06.py) is the complete script of [example 06](../examples/06_em_split/):
+start from it. In short:
+
+```python
+import os, sys
+sys.path.insert(0, "<klayout_em_export>/tools")        # the plug-in's folder, for em_cli
+import em_cli
+from chiplet_xml_composer.assembly import Assembly
+from chiplet_xml_composer import layout, split
+
+a = Assembly()
+a.open("t582_assembly.chiplet")                        # from KiCad: dies, positions, bumps
+a.simulation = "em"
+a.set_stackup(a.part("interposer"), "interposer_IntM4TM2.xml")
+a.set_stackup(a.part("U1"), "SG13G2_die.xml")
+a.part("U1").em_export = "chiplets/T582_die_rsil_em_portmap.json"   # only for a die with devices, see below
+result = a.build()
+assert result.ok(), [p.text for p in result.problems]
+os.makedirs("sim", exist_ok=True)                      # a new folder for each simulation
+report = layout.save_layout(a, result, "sim/t582.gds", area=(-10, -10, 1140, 230))
+
+common = {"gds": "sim/t582.gds", "stackup": layout.stackup_path("sim/t582.gds"), "pdk": "<IHP-Open-PDK>/ihp-sg13g2"}
+r = em_cli.run(dict(common, command="add_inplane_port", x=39.5, y=143, metal="TopMetal2", output="sim/t582.gds",
+                    overwrite=True))                   # one call per probe port; check r["ok"]
+r = em_cli.run(dict(common, command="export", out="sim/t582_em.gds"))
+
+model = layout.exported_model("sim/t582.gds")          # sim/t582_em.simcfg
+bumps = split.model_bumps(result, model)               # the bumps, with their centers
+signal = [list(b.center) for b in bumps if abs(b.center[1] - 110) < 1]
+done = split.split_model(a, result, model, signal, layout="sim/t582.gds")
+print(done.path, done.pieces, done.ports, done.notes)
+```
+
+- `result.problems` lists what is missing (a stackup, a bump material, ...). Fix them before you save.
+- `save_layout()` writes the layout, its stackup (`<name>.xml`, only the dies in the area) and KLayout's layer
+  names (`<name>.lyp`). Its report's `notes` are findings for the designer.
+- In the saved layout, the area is already the EM region. The ports go on this layout (overwrite it, it is the one
+  to draw in). Give `stackup` on every `em_cli` call: klayout_em_export 0.9.0 forgets it after some commands. The ports' layer names are those of the combined stackup, e.g. `TopMetal2_2` for a die's top metal.
+- Export to `<name>_em.gds` next to the layout: `exported_model()` finds the export by that name, and only if it is
+  newer than the layout's stackup.
+- A die with transistors or resistors on the path: first, on the die's own layout with the die's own stackup,
+  `devices action=replace whole=true`, save, and `export whole=true` (the klayout_em_export notes). Its
+  `_portmap.json` is the die's `em_export`. The composer refuses an export that doesn't fit the die's layout as it
+  is now.
+- One model of the whole assembly: `<name>_em.simcfg`. Split at the bumps: `<name>_split.simcfg`. Both open in
+  setupEM (`setupEM -simcfg <file>`). A split always goes to setupEM, which runs the pieces and joins them. For the
+  whole model you can also write the script yourself, with setupEM's script writer (`em_script_text`, as in
+  [On to Palace](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md#on-to-palace)
+  of the plug-in's notes), and go on with the gds2palace MCP server. Don't map the `.simcfg` to a script by hand.
+- For Create Circuit, the sweep starts at 0 Hz. Then `spice_wrapper.py` on `<name>_split_portmap.json` (split) or
+  `<name>_em_portmap.json` (whole) puts the dies' PDK devices back.
+
+### An assembly from KiCad, thermal
+
+1. Each die with heat sources: `export_thermal` of the plug-in on the die's own layout with its own stackup (`lvsdb`
+   for the schematic names). Its `_thermalmap.json` is the die's `thermal_export`.
+2. `a.simulation = "thermal"`, bump materials with thermal conductivities (`a.load_material_file(path)`), then
+   `layout.save_layout(a, result, path, area, thermal=True)`. It also writes `<name>.tsimcfg` and
+   `<name>_thermalmap.json`; the dies' heat sources keep their names, with the die in front (`U1.Q1`).
+3. The powers: put them into the die's `.tsimcfg` before step 2 (they carry over), or afterwards into the assembly's,
+   with the die in front of the names:
+   `python -m gds2palace.util_thermal_map <name>_thermalmap.json powers.csv <name>.tsimcfg --part U1`. The command
+   reports heat sources without a power and names that match nothing.
+4. The heat sink: the `.tsimcfg` has a placeholder (constant temperature on the outline layer, no target layer). Ask
+   the designer where the heat leaves the assembly.
+5. `setupThermal -simcfg <name>.tsimcfg`, where the designer sets both and checks them. Or you write the model script
+   with setupEM's script writer (`thermal_script_text`, as in
+   [Thermal](https://github.com/VolkerMuehlhaus/klayout_em_export/blob/main/doc/FOR_AI_AGENTS.md#thermal) of the plug-in's notes).
+   [Example 05](../examples/05_thermal/) goes through it; [`tools/make_example_05.py`](../tools/make_example_05.py)
+   is its script, with the powers, the heat sink and the model script without setupThermal.
+
+A thermal layout is not for EM: save the layout again with `a.simulation = "em"`.
+
+### When something changes
+
+Nothing updates by itself. After a change in KiCad, a stackup or a die: export the die again (if it has an export),
+save the layout again, add the probe ports again, export for EM again, split again. `save_layout()` replaces the
+layout and the ports drawn in it: `layout.has_ports(path)` says whether there are any (the window asks before it
+replaces them). setupEM reuses the results of pieces that did not change.
+
+## Don't
+
+- Don't invent material values, thicknesses or a stackup path. Ask, and keep the source with the value.
+- Don't pass the `.chiplet` file's `technologies.<id>.stackup` as `--stackup`.
+- Don't draw in `<name>_em.gds`: the next export makes it again. Draw in `<name>.gds`.
+- Don't move or rename the simulation folder: the `.simcfg` files keep paths.
+- Don't put a port from one chip to another when the model is to be split.
+- Don't report the split's agreement in example 06 as a general accuracy: check it once for the designer's assembly
+  by simulating it whole.
 
 ## Building the command
 

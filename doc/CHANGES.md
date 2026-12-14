@@ -18,6 +18,9 @@
   the stackup files whose name has it first. When gds2palace has exactly one, the line at the bottom offers it with
   one click. [How it works](GUI.md#you-have-a-chiplet-file-from-kicad).
 - The command line's message for a missing `--stackup` names gds2palace's stackup files for that technology.
+- [Notes for AI agents](FOR_AI_AGENTS.md) for an assistant that helps a designer: the tools around the composer, what
+  to ask first, and the whole way from the KiCad export to setupEM and setupThermal through the Python API and the
+  KLayout plug-in, without the window.
 
 ## 0.6.0
 
