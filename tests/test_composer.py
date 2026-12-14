@@ -252,6 +252,22 @@ def test_override_errors(overrides, message):
         compose_two_dies(variable_overrides=overrides)
 
 
+def test_missing_stackup_names_the_candidates(monkeypatch, capsys):
+    """Without --stackup for a technology, the message names gds2palace's stackups for it, if it has any"""
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: ["gp/SG13G2_FEM_200um.xml", "gp/SG13CMOS5L_200um.xml"])
+    with pytest.raises(ComposeError) as e:
+        compose_two_dies(stackup_map={"intm4tm2": INTERPOSER})
+    assert str(e.value).endswith("which has no --stackup mapping (known: ['intm4tm2']). "
+                                 "gds2palace has: gp/SG13G2_FEM_200um.xml")
+    with pytest.raises(ComposeError) as e:
+        compose_two_dies(stackup_map={"sg13g2": DIE})
+    assert str(e.value).endswith("--stackup mapping (known: ['sg13g2'])")       # none for intm4tm2
+    argv = ["--chiplet-file", TWO_DIES, "--stackup", f"intm4tm2={INTERPOSER}", "--attach", "die1=Passive",
+            "--attach", "die2=Passive", "--interconnect-methods", METHODS, "--connection-materials", MATERIALS,
+            "--boundary-layer", "die1=900", "--boundary-layer", "die2=901", "-o", "x.xml"]
+    assert main(argv) == 1 and "gds2palace has: gp/SG13G2_FEM_200um.xml" in capsys.readouterr().out
+
+
 def test_override_without_effect_warns():
     found = []
     compose_two_dies(variable_overrides={"interposer": {"air_thickness": 100}}, warnings=found)

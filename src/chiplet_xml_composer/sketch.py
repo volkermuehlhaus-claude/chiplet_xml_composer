@@ -55,6 +55,7 @@ class Shape:
   size: float = 14
   anchor: str = "start"           # "start", "middle" or "end"
   bold: bool = False
+  after: str = ""                 # text: more text behind it, not bold, in GREY (a part's technology)
   arrow: bool = False             # line: arrow heads at both ends
   part: str = ""                  # id of the part it belongs to
   tip: str = ""                   # what it is, for a tooltip
@@ -94,7 +95,9 @@ class Scene:
           out.append('<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in points) + f'" fill="{s.stroke}"/>')
       else:
         out.append(f'<text x="{s.x:g}" y="{s.y:g}" font-family="{FONT}" font-size="{s.size:g}" fill="{s.fill}" '
-                   f'text-anchor="{s.anchor}"' + (' font-weight="bold"' if s.bold else "") + f">{escape(s.text)}</text>")
+                   f'text-anchor="{s.anchor}"' + (' font-weight="bold"' if s.bold else "") + f">{escape(s.text)}"
+                   + (f'<tspan font-weight="normal" fill="{GREY}">{escape(s.after)}</tspan>' if s.after else "")
+                   + "</text>")
     return "\n".join(out + ["</svg>"]) + "\n"
 
 
@@ -266,7 +269,7 @@ class _PartDrawing:
             tip=f"Drop the stackup file of {part.id} here, or click to choose it")
       y = top + self.height / 2 + (8 if part.kind == "interposer" else 0)
       if part.kind == "interposer":
-        s.text(x + w / 2, y - 20, part.id, 15, TEXT, "middle", True, part=part.id)
+        s.text(x + w / 2, y - 20, part.id, 15, TEXT, "middle", True, part=part.id, after=_technology(part))
       s.text(x + w / 2, y, "Drop the stackup file here", 14, GREY, "middle", part=part.id)
       s.text(x + w / 2, y + 20, "or click to choose it", 13, GREY, "middle", part=part.id)
       return
@@ -278,7 +281,7 @@ class _PartDrawing:
     if self.y(thick.zmin) - self.y(thick.zmax) >= 30:
       y = (self.y(thick.zmin) + self.y(thick.zmax)) / 2 + 5
       if part.kind == "interposer":
-        s.text(x + w / 2, y - 9, part.id, 17, TEXT, "middle", True, part=part.id)
+        s.text(x + w / 2, y - 9, part.id, 17, TEXT, "middle", True, part=part.id, after=_technology(part))
         y += 11
       s.text(x + w / 2, y, f"{thick.name}, {_um(thick.thickness)}", 13, GREY, "middle", part=part.id)
 
@@ -289,6 +292,11 @@ class _PartDrawing:
     name, gds = self.names.layer(self.part, metal)
     s.box(x1, y1, x2 - x1, y2 - y1, METAL, part=self.part.id, net=net,
           tip=f"{name}\nGDS layer {gds}\n{_um(metal.thickness)} thick")
+
+
+def _technology (part):
+  """What follows a part's name in its title: its technology"""
+  return f"  {part.technology}" if part.technology else ""
 
 
 def assembly_scene (assembly, result=None, add_button=True):
@@ -337,7 +345,7 @@ def assembly_scene (assembly, result=None, add_button=True):
     d.draw_body(s, x, DIE_W)
     bx, by, bw, bh = s.parts[die.id]
     s.parts[die.id] = (bx, by, bw, bh + gap)
-    s.text(x + DIE_W / 2, by - 28, die.id, 17, TEXT, "middle", True, part=die.id)
+    s.text(x + DIE_W / 2, by - 28, die.id, 17, TEXT, "middle", True, part=die.id, after=_technology(die))
     s.text(x + DIE_W / 2, by - 10, ("flip chip" if die.flipped else "face up")
            + (f", {die.bump}" if die.bump else ", no bumps"), 13, GREY, "middle", part=die.id)
     if die.flipped or layers:

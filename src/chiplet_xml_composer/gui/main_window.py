@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from .. import __version__, layout, sketch, split
 from ..assembly import Assembly, AssemblyError, save_stackup, shipped_stackups
+from ..composer import stackups_for
 from . import klayout
 from .layout_view import LayoutPanel, NextStepDialog, SaveLayoutDialog, SplitDialog, SplitDoneDialog
 from .panels import LOAD_MATERIALS, GdsPanel, MaterialDialog, PartPanel, ProblemBar, StackupPanel
@@ -239,16 +240,32 @@ class MainWindow (QMainWindow):
     """A menu to choose the stackup of a part"""
     menu = QMenu(self)
 
+    def add (path):
+      menu.addAction(os.path.basename(path), lambda p=path: self.set_stackup(part_id, p)).setToolTip(path)
+
     def fill ():
+      """The stackups whose file name has the part's technology first, then those of gds2palace, then the recent
+         ones, then Browse..."""
       menu.clear()
-      for path in shipped_stackups():
-        menu.addAction(os.path.basename(path), lambda p=path: self.set_stackup(part_id, p))
-      shipped = {os.path.normcase(p) for p in shipped_stackups()}
+      part = self.assembly.part(part_id)
+      technology = part.technology if part else ""
+      shipped_list = shipped_stackups()
+      shipped = {os.path.normcase(p) for p in shipped_list}
       recent = [p for p in self._recent("stackups") if os.path.isfile(p) and os.path.normcase(p) not in shipped]
+      matches = stackups_for(technology, shipped_list + recent)
+      if matches:
+        menu.addAction(f"For {technology}:").setEnabled(False)
+        for path in matches:
+          add(path)
+        menu.addSeparator()
+      for path in shipped_list:
+        if path not in matches:
+          add(path)
+      recent = [p for p in recent if p not in matches]
       if recent:
         menu.addSeparator()
         for path in recent:
-          menu.addAction(os.path.basename(path), lambda p=path: self.set_stackup(part_id, p)).setToolTip(path)
+          add(path)
       menu.addSeparator()
       menu.addAction("Browse...", lambda: self.browse_stackup(part_id))
 
@@ -404,7 +421,12 @@ class MainWindow (QMainWindow):
     if part:
       self.select(part)
     if problem.fix == "stackup":
-      self.browse_stackup(part)
+      if problem.value:           # gds2palace has stackups for its technology: the menu shows them first
+        self.panel.choose.showMenu()
+      else:
+        self.browse_stackup(part)
+    elif problem.fix == "use_stackup":
+      self.set_stackup(part, problem.value)
     elif problem.fix == "add_die":
       self.add_die()
     elif problem.fix == "bump_file":

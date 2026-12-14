@@ -288,6 +288,33 @@ def test_bump_heights_of_the_file(window, tmp_path):
     assert w.assembly.bump_heights == {} and "bump_heights" in [p.fix for p in w.problems.problems]
 
 
+def test_stackup_suggestions(window, monkeypatch, tmp_path):
+    """A KiCad file names the technologies: the page shows it, the menu has its stackups first, and a single one
+       of gds2palace is offered in the problem line"""
+    from chiplet_xml_composer import composer
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: [INTERPOSER, DIE, os.path.join("x", "SG13G2_other.xml")])
+    w = window
+    assert w.open_file(kicad(tmp_path))
+    w.select("U1")
+    assert w.panel.technology.text() == "sg13g2  (from the .chiplet file)"
+    menu = w.panel.choose.menu()
+    menu.aboutToShow.emit()
+    items = [a.text() for a in menu.actions() if not a.isSeparator()]
+    assert items[:3] == ["For sg13g2:", "SG13G2_die.xml", "SG13G2_other.xml"] and not menu.actions()[0].isEnabled()
+    assert items[3:] == ["interposer_IntM4TM2.xml", "Browse..."]
+    # the interposer's technology has one stackup in gds2palace: one click
+    problem = w.problems.problems[w.problems.index]
+    assert problem.fix == "use_stackup" and w.problems.fix.text() == "Use interposer_IntM4TM2.xml"
+    w.problems.fix.click()
+    assert w.assembly.part("ip").stackup == os.path.abspath(INTERPOSER)
+    problem = w.problems.problems[w.problems.index]
+    assert problem.fix == "stackup" and len(problem.value) == 2 and "gds2palace has SG13G2_die.xml and" in problem.text
+    # a new assembly: no technology yet, no row
+    w.dirty = False
+    w.new()
+    assert w.panel.technology is None
+
+
 def test_file_from_kicad(window, monkeypatch, tmp_path):
     w = window
     path = kicad(tmp_path)

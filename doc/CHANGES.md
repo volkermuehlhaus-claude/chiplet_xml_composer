@@ -10,6 +10,15 @@
 - **The window** (0.3.0): assemblies from KiCad, the layout of the whole assembly, on to KLayout and setupEM.
   [GUI.md](GUI.md).
 
+## Unreleased
+
+**New**
+- **Stackups for the technology**: the picture shows each part's technology next to its name (**U1** sg13g2), its
+  page shows where it comes from (the `.chiplet` file), and **Choose** lists
+  the stackup files whose name has it first. When gds2palace has exactly one, the line at the bottom offers it with
+  one click. [How it works](GUI.md#you-have-a-chiplet-file-from-kicad).
+- The command line's message for a missing `--stackup` names gds2palace's stackup files for that technology.
+
 ## 0.6.0
 
 **New**
