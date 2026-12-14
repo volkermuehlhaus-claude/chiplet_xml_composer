@@ -122,7 +122,8 @@ circuit ([all changes](doc/CHANGES.md)). The installation needs Python and takes
 - **[The window](doc/GUI.md):** the easy way.
 - **[User guide](doc/USAGE.md):** how it works, how to prepare the layout, and the command line.
 - [Reference](doc/REFERENCE.md): all options, error messages, Python API.
+- [Notes for AI agents](doc/FOR_AI_AGENTS.md): for an AI assistant that helps you, from the KiCad export to setupEM
+  and back to the circuit, without the window; with the KLayout plug-in and the other tools.
 
 For developers: [input file fields](doc/CHIPLET_FORMAT.md), [how it works
-inside](doc/HOW_IT_WORKS.md), [notes for AI agents](doc/FOR_AI_AGENTS.md). Run the tests with
-`python -m pytest`.
+inside](doc/HOW_IT_WORKS.md). Run the tests with `python -m pytest`.

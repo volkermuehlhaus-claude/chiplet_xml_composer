@@ -10,6 +10,13 @@
 - **The window** (0.3.0): assemblies from KiCad, the layout of the whole assembly, on to KLayout and setupEM.
   [GUI.md](GUI.md).
 
+## Unreleased
+
+**New**
+- [Notes for AI agents](FOR_AI_AGENTS.md) for an assistant that helps a designer: the tools around the composer, what
+  to ask first, and the whole way from the KiCad export to setupEM and setupThermal through the Python API and the
+  KLayout plug-in, without the window.
+
 ## 0.6.0
 
 **New**
