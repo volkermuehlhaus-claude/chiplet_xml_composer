@@ -254,7 +254,7 @@ def test_override_errors(overrides, message):
 
 def test_missing_stackup_names_the_candidates(monkeypatch, capsys):
     """Without --stackup for a technology, the message names gds2palace's stackups for it, if it has any"""
-    monkeypatch.setattr(composer, "bundled_stackups", lambda: ["gp/SG13G2_FEM_200um.xml", "gp/SG13CMOS5L_200um.xml"])
+    monkeypatch.setattr(composer, "bundled_stackups", lambda: ["gp/SG13G2_FEM_200um.xml", "gp/SG13CMOS5L_300um.xml"])
     with pytest.raises(ComposeError) as e:
         compose_two_dies(stackup_map={"intm4tm2": INTERPOSER})
     assert str(e.value).endswith("which has no --stackup mapping (known: ['intm4tm2']). "

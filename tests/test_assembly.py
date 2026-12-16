@@ -446,17 +446,19 @@ def test_saved_file_works_on_the_command_line(tmp_path):
     assert read(gui) == read(out)
 
 
-# stackup files as gds2palace 0.16.0 ships them: the tests don't depend on the installed version
+# stackup files as gds2palace 0.17.0 ships them: the tests don't depend on the installed version
 GDS2PALACE_STACKUPS = [os.path.join("gds2palace", name) for name in (
-    "IntM4TM2_FEM_250um.xml", "SG13CMOS5L_200um.xml", "SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml")]
+    "IntM4TM2_FEM_300um.xml", "SG13CMOS5L_300um.xml", "SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml",
+    "SG13G2_FEM_300um.xml", "SG13G2_FEM_300um_passi3D.xml")]
 
 
 def test_stackups_for_a_technology(monkeypatch):
     assert composer.name_words("x/SG13G2_FEM_200um.xml") == ["sg13g2", "fem", "200um"]
     monkeypatch.setattr(composer, "bundled_stackups", lambda: GDS2PALACE_STACKUPS)
     names = lambda technology: [os.path.basename(p) for p in composer.stackups_for(technology)]
-    assert names("sg13g2") == ["SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml"]    # not SG13CMOS5L
-    assert names("IntM4TM2") == ["IntM4TM2_FEM_250um.xml"]
+    assert names("sg13g2") == ["SG13G2_FEM_200um.xml", "SG13G2_FEM_200um_passi3D.xml", "SG13G2_FEM_300um.xml",
+                               "SG13G2_FEM_300um_passi3D.xml"]    # not SG13CMOS5L
+    assert names("IntM4TM2") == ["IntM4TM2_FEM_300um.xml"]
     assert names("sg13") == names("") == names(None) == names("sky130") == []
     assert composer.stackups_for("sg13g2", [DIE, INTERPOSER]) == [DIE]    # SG13G2_die.xml
 
@@ -470,10 +472,11 @@ def test_file_from_kicad(tmp_path, monkeypatch):
     assert a.foreign and not a.changed() and [p.id for p in a.parts] == ["ip", "U2", "U1"]
     problems = a.build().problems                       # one per technology, with gds2palace's stackups for it
     assert [p.fix for p in problems] == ["use_stackup", "stackup"]
-    assert problems[0].value == GDS2PALACE_STACKUPS[0] and problems[0].fix_label() == "Use IntM4TM2_FEM_250um.xml"
-    assert problems[0].text.endswith("needs a stackup file (for ip). gds2palace has IntM4TM2_FEM_250um.xml.")
+    assert problems[0].value == GDS2PALACE_STACKUPS[0] and problems[0].fix_label() == "Use IntM4TM2_FEM_300um.xml"
+    assert problems[0].text.endswith("needs a stackup file (for ip). gds2palace has IntM4TM2_FEM_300um.xml.")
     assert problems[1].value == GDS2PALACE_STACKUPS[2:] and problems[1].fix_label() == "Choose stackup..."
-    assert problems[1].text.endswith("gds2palace has SG13G2_FEM_200um.xml and SG13G2_FEM_200um_passi3D.xml.")
+    assert problems[1].text.endswith("gds2palace has SG13G2_FEM_200um.xml, SG13G2_FEM_200um_passi3D.xml, "
+                                     "SG13G2_FEM_300um.xml and SG13G2_FEM_300um_passi3D.xml.")
     monkeypatch.setattr(composer, "bundled_stackups", lambda: [])
     assert fixes(a) == ["stackup", "stackup"] and a.build().problems[0].value is None
     a.set_stackup(a.interposer, INTERPOSER)

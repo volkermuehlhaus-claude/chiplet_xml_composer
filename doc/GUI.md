@@ -83,7 +83,7 @@ Open it, or drop it on the window. Dies, mounting and bumps are read from it. Yo
 
 The file names each part's technology, e.g. `sg13g2`, but not its stackup file. The picture shows it next to the
 part's name, and **Choose** lists the stackup files whose name has it first. When gds2palace has exactly one of them,
-the line at the bottom offers it: **Use IntM4TM2_FEM_250um.xml**. Check that it is the one you want: the name says
+the line at the bottom offers it: **Use IntM4TM2_FEM_300um.xml**. Check that it is the one you want: the name says
 nothing about the chip's thickness.
 
 - **You export it again from KiCad:** the window notices and reads it again. Your stackups stay.

@@ -145,7 +145,7 @@ def strip_outer_air_dielectrics (dielectrics_list):
 def _strip_interposer_outer_air (base_root, base_dielectrics):
   """Remove the interposer's own top AIR Dielectric from its XML tree: the topmost Dielectric,
      if its Material is AIR. A standalone interposer stackup (e.g. IHP's
-     IntM4TM2_FEM_250um.xml) has air above its passivation, on the very Dielectric the dies
+     IntM4TM2_FEM_300um.xml) has air above its passivation, on the very Dielectric the dies
      attach to. Kept, it would sit beside every die as a second branch on the attach
      Dielectric (detected as a chiplet of its own) and overlap the dies in z. The air around
      the combined model comes from gds2palace's own air_around setting instead. An AIR
@@ -426,8 +426,8 @@ def name_words (path):
 
 
 def stackups_for (technology, paths=None):
-  """The stackup files whose name has the technology as one of its words: for sg13g2 SG13G2_FEM_200um.xml, not
-     SG13CMOS5L_200um.xml. Only a suggestion: the name says nothing about the thickness or the model.
+  """The stackup files whose name has the technology as one of its words: for sg13g2 SG13G2_FEM_300um.xml, not
+     SG13CMOS5L_300um.xml. Only a suggestion: the name says nothing about the thickness or the model.
   Args:
       technology (string): a technology id of the .chiplet file
       paths (list): the files to look at, default bundled_stackups()
