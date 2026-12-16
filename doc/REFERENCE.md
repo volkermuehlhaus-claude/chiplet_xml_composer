@@ -58,10 +58,10 @@ the window lists what was done, e.g. `U1: 1 device replaced by 2 ports`, and
 
 **Stackups for a technology.** The `.chiplet` file names a part's technology, not its gds2palace stackup file. A
 part's page shows the technology (**Technology**). A stackup file is taken as one for it when the technology is one
-of the words of its name, case ignored (`sg13g2`: `SG13G2_FEM_200um.xml`, not `SG13CMOS5L_200um.xml`). **Choose**
+of the words of its name, case ignored (`sg13g2`: `SG13G2_FEM_300um.xml`, not `SG13CMOS5L_300um.xml`). **Choose**
 lists these files first, under "For sg13g2:", from the stackups of gds2palace and the recently used ones. The line at
 the bottom names gds2palace's files for the technology; with exactly one, its button chooses it (**Use
-IntM4TM2_FEM_250um.xml**), with several, it opens the menu. Nothing is chosen without a click. Python:
+IntM4TM2_FEM_300um.xml**), with several, it opens the menu. Nothing is chosen without a click. Python:
 `composer.stackups_for(technology, paths=None)`, default the stackups of gds2palace.
 
 If the file's `connection_stacks` has other heights for a bump type than the window, the window gives a hint:
