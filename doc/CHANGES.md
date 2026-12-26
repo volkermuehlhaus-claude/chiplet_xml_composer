@@ -2,6 +2,10 @@
 
 ## Highlights
 
+- **Stackup format 4.0** (0.7.0): thermal tables in °C, layers for thermal models only and temperature coefficients of
+  the dies come into the combined stackup. [How it works](HOW_IT_WORKS.md#stackup-format-40).
+- **Stackups for the technology** (0.7.0): the window suggests gds2palace's stackup files for each part.
+  [How it works](GUI.md#you-have-a-chiplet-file-from-kicad).
 - **EM models split at the bumps** (0.6.0): one model for the interposer and one for each die, joined by setupEM.
   The dies' PDK devices become ports and are put back in the circuit by Create Circuit.
   [Example 06](../examples/06_em_split/).
@@ -10,7 +14,7 @@
 - **The window** (0.3.0): assemblies from KiCad, the layout of the whole assembly, on to KLayout and setupEM.
   [GUI.md](GUI.md).
 
-## Unreleased
+## 0.7.0
 
 Needs gds2palace 0.18.0 or newer.
 
