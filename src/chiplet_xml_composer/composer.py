@@ -673,11 +673,14 @@ def _check_body_thickness (component, dielectrics_list, stackup_path, warnings):
 
 
 def _table_points (table_el, variables):
-  """A thermal <Table>'s (temperature, value) points as floats, sorted by temperature - for
-     telling whether two tables of the same name hold the same data."""
+  """A thermal <Table>'s (temperature in kelvin, value) points as floats, sorted by temperature -
+     for telling whether two tables of the same name hold the same data. The unit of the file's
+     temperatures (TemperatureUnit, schemaVersion 4.0) counts: 300 degC is not 300 K."""
+  unit = (table_el.get("TemperatureUnit") or "K").strip().upper()
+  offset = stackup_reader.TABLE_TEMPERATURE_UNITS[unit]
   points = []
   for point in table_el.findall("Point"):
-    points.append((float(stackup_reader.resolve_attr(point, "Temperature", None, variables)),
+    points.append((round(float(stackup_reader.resolve_attr(point, "Temperature", None, variables)) + offset, 6),
                    float(stackup_reader.resolve_attr(point, "Value", None, variables))))
   return sorted(points)
 
@@ -946,7 +949,7 @@ def _ensure_connection_material (base_materials_el, renamer, connection_material
 # that gds2palace reads (stackup_reader.KNOWN_ATTRIBUTES) must be here: tests/test_composer.py checks it.
 # Whatever else a die's stackup has is not in the combined file: _left_out_of_die() names it.
 DIE_CONTENT = {
-  "Stackup": ("schemaVersion",),                 # the combined file gets the version it needs
+  "Stackup": ("schemaVersion", "Simulators"),    # the version it needs; see _combine_simulators()
   "Variables": (),                               # resolved: the die's numbers are written, and a
   "Variable": ("Name", "Value", "Type", "Min", "Max", "Step", "List", "Description"),   # comment has the values
   "Materials": (),
@@ -1013,12 +1016,43 @@ _TABLE_ATTRIBUTES = ["ThermalConductivityTable"] + [f"ThermalConductivityTable.{
 _REFERENCE_SCHEMA_VERSION = "3.0"
 # schemaVersion of a stackup with direction-dependent material values (ThermalConductivity.xy etc.) or Priority
 _DIRECTIONAL_SCHEMA_VERSION = "3.2"
+# schemaVersion of a stackup with thermal tables in degC, thermal-only layers, temperature coefficients or Simulators
+_THERMAL_SCHEMA_VERSION = "4.0"
+_TEMPERATURE_COEFFICIENTS = ("TC1", "TC2", "TNom", "TMin", "TMax")
+
+
+def _combine_simulators (base_root, chip_roots, warnings):
+  """<Stackup Simulators> of the combined file: the kinds of simulation that all stackups which name some have
+     in common. A stackup without the attribute says nothing about it and doesn't count. Nothing in common: the
+     combined file names none, with a warning.
+  Args:
+      base_root (xml.etree.ElementTree.Element): the combined file's root - mutated
+      chip_roots (dict): component id -> the die's own <Stackup>
+      warnings (list of string): mutated
+  """
+  named = {component_id: kinds for component_id, kinds in
+           ((component_id, stackup_reader.read_simulators(root)) for component_id, root in chip_roots.items())
+           if kinds}
+  if not named:
+    return                    # the interposer's own attribute, if any, stays as it is
+  own = stackup_reader.read_simulators(base_root)
+  if own:
+    named = {"interposer": own, **named}
+  common = [kind for kind in stackup_reader.KNOWN_SIMULATORS if all(kind in kinds for kinds in named.values())]
+  if common:
+    base_root.set("Simulators", " ".join(common))
+    return
+  base_root.attrib.pop("Simulators", None)
+  listed = "; ".join(f"{part}: {', '.join(kinds)}" for part, kinds in named.items())
+  warnings.append(f"the stackups are made for different kinds of simulation ({listed}). The combined stackup names none")
 
 
 def _raise_schema_version (base_root):
   """Set the schemaVersion that the combined stackup needs, so that an older reader warns instead
      of misreading it. A Dielectric or Layer with a Reference needs "3.0". A copied die Material with direction-dependent values (an attribute like ThermalConductivity.z), or a
-     Dielectric or Layer with a Priority, needs "3.2". Only raises the version, never lowers it."""
+     Dielectric or Layer with a Priority, needs "3.2". A thermal table with a TemperatureUnit, a
+     thermal-only layer, temperature coefficients or Simulators need "4.0": an older reader takes a
+     table in degC for kelvin. Only raises the version, never lowers it."""
   referenced = any(el.get("Reference") for tag in ("Dielectric", "Layer") for el in base_root.iter(tag))
   directional = any("." in attr for el in base_root.iter("Material") for attr in el.attrib)
   priority = any(el.get("Priority") for tag in ("Dielectric", "Layer") for el in base_root.iter(tag))
@@ -1026,7 +1060,13 @@ def _raise_schema_version (base_root):
               or any(el.get("BoundaryDatatype") for el in base_root.iter("Dielectric")))
   limits = any(el.get(attr) for el in base_root.iter("Variable")
                for attr in ("Min", "Max", "Step", "List", "Description"))
-  if directional or priority or datatype or limits:
+  thermal = ((base_root.get("Simulators") or "").strip() != ""
+             or any(el.get("TemperatureUnit") for el in base_root.iter("Table"))
+             or any((el.get("Type") or "").strip().lower() == "thermal" for el in base_root.iter("Layer"))
+             or any(el.get(attr) for el in base_root.iter("Material") for attr in _TEMPERATURE_COEFFICIENTS))
+  if thermal:
+    needed = _THERMAL_SCHEMA_VERSION
+  elif directional or priority or datatype or limits:
     needed = _DIRECTIONAL_SCHEMA_VERSION
   elif referenced:
     needed = _REFERENCE_SCHEMA_VERSION
@@ -1553,6 +1593,7 @@ def compose (chiplet_path, stackup_map, interconnect_methods_path=None,
                       f"{'it' if len(unread) == 1 else 'them'}, and the combined stackup leaves "
                       f"{'it' if len(unread) == 1 else 'them'} out")
 
+  _combine_simulators(base_root, {die["id"]: chip_roots_by_id[die["id"]] for die in die_components}, warnings)
   _raise_schema_version(base_root)
   _check_interposer_unchanged(base_root, interposer_heights)
 

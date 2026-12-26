@@ -361,6 +361,20 @@ The attributes of stackup format 3.2 are kept (needs gds2palace 0.13.0 or newer)
 When the combined file uses one of these, it gets `schemaVersion="3.2"`. Otherwise it keeps the
 interposer's version, but at least `"3.0"`, because the dies use `Reference`.
 
+## Stackup format 4.0
+
+What stackup format 4.0 adds is kept (needs gds2palace 0.18.0 or newer):
+
+- **Thermal tables in °C** (`TemperatureUnit`) are copied with their unit. Tables are compared in kelvin: a table in
+  °C and the same one in kelvin are one table, and the same numbers in different units are two.
+- **Layers for thermal models only** (`Type="thermal"`) and **temperature coefficients** of materials are copied.
+- **`Simulators`**, the kinds of simulation a stackup is made for: the combined file names the kinds that all
+  stackups have in common. A stackup without the attribute does not count. When they have none in common, the
+  combined file names none, and a warning says so.
+
+When the combined file uses one of these, it gets `schemaVersion="4.0"`. Otherwise an older gds2palace would read a
+table in °C as kelvin, without a warning.
+
 ## Why a fresh chain, not a rewritten one
 
 An earlier, hand-written prototype tried a different approach:

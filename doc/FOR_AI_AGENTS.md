@@ -495,7 +495,7 @@ for each die component (in .chiplet components[] order):
     for each DerivedLayer in chip_root:
         copy it, "=" expressions resolved with chip_variables, Layer += gds_offset, every Operand/Layer += gds_offset, rename on collision
 
-raise_schema_version(base_root)          # 3.0 for Reference, 3.2 for the 3.2 attributes
+raise_schema_version(base_root)          # 3.0 for Reference, 3.2 and 4.0 for their attributes
 check_interposer_unchanged(base_root, interposer_heights)
     # parse_substrate(base_root) again; ComposeError if an interposer height differs by > 1e-6 um
 

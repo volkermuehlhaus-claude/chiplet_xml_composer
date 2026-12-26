@@ -330,6 +330,128 @@ def test_thermal_tables_and_die_expressions(tmp_path):
     assert "k_m" not in {v.get("Name") for v in root.iter("Variable")}
 
 
+# ---------- stackup format 4.0: tables in degC, thermal-only layers, temperature coefficients, Simulators ----------
+
+def changed(tmp_path, source, name, edit):
+    """A copy of a stackup, changed by edit(root)."""
+    tree = ET.parse(source)
+    edit(tree.getroot())
+    path = os.path.join(str(tmp_path), name)
+    tree.write(path)
+    return path
+
+
+def in_celsius(root):
+    for table in root.iter("Table"):
+        table.set("TemperatureUnit", "C")
+        for point in table.iter("Point"):
+            point.set("Temperature", f"{float(point.get('Temperature')) - 273.15:.6g}")
+
+
+def silicon_points(tmp_path, tree):
+    path = os.path.join(str(tmp_path), "combined.xml")
+    tree.write(path)
+    materials, _, _ = stackup_reader.read_substrate(path)
+    table = next(m for m in materials.materials if m.name == "Activ").thermaltable
+    return [(round(T, 3), k) for T, k in table.points]
+
+
+def test_table_in_celsius_gives_the_same_conductivity(tmp_path):
+    die = changed(tmp_path, DIE, "die.xml", in_celsius)
+    kelvin = compose_two_dies()
+    celsius = compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": die})
+    assert silicon_points(tmp_path, celsius) == silicon_points(tmp_path, kelvin)
+    assert kelvin.getroot().get("schemaVersion") == "3.1"
+    assert celsius.getroot().get("schemaVersion") == "4.0"      # an older gds2palace would read kelvin: it must warn
+
+
+def test_same_numbers_in_celsius_and_kelvin_are_different_tables(tmp_path):
+    def with_table(unit):
+        def edit(root):
+            table = next((t for t in root.iter("Table") if t.get("Name") == "Si_vs_T_IHP"), None)
+            if table is None:
+                table = ET.SubElement(root.find("Tables"), "Table", Name="Si_vs_T_IHP")
+            for point in list(table):
+                table.remove(point)
+            for T, k in ((100, 120), (400, 90)):
+                ET.SubElement(table, "Point", Temperature=str(T), Value=str(k))
+            if unit:
+                table.set("TemperatureUnit", unit)
+        return edit
+
+    interposer = changed(tmp_path, INTERPOSER, "interposer.xml", with_table(None))
+    die = changed(tmp_path, DIE, "die.xml", with_table("C"))
+    tree = compose_two_dies(stackup_map={"intm4tm2": interposer, "sg13g2": die})
+    tables = {t.get("Name"): t.get("TemperatureUnit") for t in tree.getroot().iter("Table")}
+    assert tables["Si_vs_T_IHP"] is None and tables["Si_vs_T_IHP_2"] == "C"
+    assert silicon_points(tmp_path, tree) == [(373.15, 120.0), (673.15, 90.0)]
+
+
+def test_same_table_in_celsius_and_kelvin_is_shared(tmp_path):
+    def edit(root):
+        table = copy.deepcopy(next(t for t in ET.parse(DIE).getroot().iter("Table") if t.get("Name") == "Si_vs_T_IHP"))
+        root.find("Tables").append(table)
+
+    interposer = changed(tmp_path, INTERPOSER, "interposer.xml", edit)
+    die = changed(tmp_path, DIE, "die.xml", in_celsius)
+    root = compose_two_dies(stackup_map={"intm4tm2": interposer, "sg13g2": die}).getroot()
+    assert sorted(t.get("Name") for t in root.iter("Table")) == ["Si_vs_T_IHP", "SiliconThermalCond"]
+
+
+def test_thermal_only_layer_comes_through(tmp_path):
+    def edit(root):
+        layers = root.find("ELayers/Layers")
+        metal = next(l for l in layers if l.get("Name") == "Metal1")
+        heat = copy.deepcopy(metal)            # the same GDSII layer as Metal1, as a resistor's heat source may have
+        heat.set("Name", "HEAT_X")
+        heat.set("Type", "thermal")
+        layers.append(heat)
+
+    die = changed(tmp_path, DIE, "die.xml", edit)
+    root, _, metals = resolved(compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": die}), tmp_path)
+    assert root.get("schemaVersion") == "4.0"
+    for heat, metal in (("HEAT_X", "Metal1"), ("HEAT_X_2", "Metal1_2")):
+        assert metals[heat].type == "THERMAL"
+        assert (metals[heat].layernum, metals[heat].zmin, metals[heat].zmax) == \
+               (metals[metal].layernum, metals[metal].zmin, metals[metal].zmax)
+
+
+def test_temperature_coefficients_need_format_4(tmp_path):
+    def edit(root):
+        material = next(m for m in root.iter("Material") if m.get("Name") == "Metal1")
+        for key, value in dict(TC1="0.0037", TNom="25", TMin="-40", TMax="125").items():
+            material.set(key, value)
+
+    die = changed(tmp_path, DIE, "die.xml", edit)
+    root = resolved(compose_two_dies(stackup_map={"intm4tm2": INTERPOSER, "sg13g2": die}), tmp_path)[0]
+    assert root.get("schemaVersion") == "4.0"
+    assert next(m for m in root.iter("Material") if m.get("Name") == "Metal1").get("TC1") == "0.0037"
+
+
+@pytest.mark.parametrize("interposer, die, combined", [
+    (None, None, None),
+    ("FEM_EM", None, "FEM_EM"),
+    (None, "fem_thermal, FEM_EM", "FEM_EM FEM_thermal"),
+    ("FDTD FEM_EM FEM_thermal", "FEM_EM FEM_thermal", "FEM_EM FEM_thermal"),
+    ("FDTD", "FEM_EM", None),
+])
+def test_simulators_all_stackups_have_in_common(tmp_path, interposer, die, combined):
+    def named(value):
+        return lambda root: root.set("Simulators", value) if value else None
+
+    warnings = []
+    root = compose_two_dies(stackup_map={"intm4tm2": changed(tmp_path, INTERPOSER, "interposer.xml", named(interposer)),
+                                         "sg13g2": changed(tmp_path, DIE, "die.xml", named(die))},
+                            warnings=warnings).getroot()
+    assert root.get("Simulators") == combined
+    assert root.get("schemaVersion") == ("4.0" if combined else "3.1")
+    if interposer == "FDTD":
+        assert warnings == ["the stackups are made for different kinds of simulation (interposer: FDTD; die1: FEM_EM; "
+                            "die2: FEM_EM). The combined stackup names none"]
+    else:
+        assert warnings == []
+
+
 def test_priority_is_kept(tmp_path):
     # die: SiO2 and Metal1 with a Priority (where volumes overlap, the higher one wins)
     die = ET.parse(DIE)
