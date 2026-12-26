@@ -12,7 +12,12 @@
 
 ## Unreleased
 
+Needs gds2palace 0.18.0 or newer.
+
 **New**
+- **Stackup format 4.0**: a die's thermal tables in °C, layers for thermal models only and temperature coefficients
+  come into the combined stackup, which then says format 4.0. If the stackups name the kinds of simulation they are
+  made for, the combined one names those they have in common. [How it works](HOW_IT_WORKS.md#stackup-format-40).
 - **Stackups for the technology**: the picture shows each part's technology next to its name (**U1** sg13g2), its
   page shows where it comes from (the `.chiplet` file), and **Choose** lists
   the stackup files whose name has it first. When gds2palace has exactly one, the line at the bottom offers it with
@@ -21,6 +26,10 @@
 - [Notes for AI agents](FOR_AI_AGENTS.md) for an assistant that helps a designer: the tools around the composer, what
   to ask first, and the whole way from the KiCad export to setupEM and setupThermal through the Python API and the
   KLayout plug-in, without the window.
+
+**Fixes**
+- Two thermal tables with the same name and the same numbers, one in °C and one in kelvin, are no longer taken for
+  the same table.
 
 ## 0.6.0
 
